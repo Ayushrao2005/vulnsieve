@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.3.1",
+  "id": "GO-2024-0004",
+  "modified": "2024-06-01T00:00:00Z",
+  "published": "2024-05-01T00:00:00Z",
+  "withdrawn": "2024-05-20T00:00:00Z",
+  "aliases": ["CVE-2024-00004"],
+  "summary": "Synthetic test fixture: withdrawn advisory",
+  "details": "This report was withdrawn. Decode was not actually vulnerable.",
+  "affected": [
+    {
+      "package": {"name": "example.com/codec", "ecosystem": "Go"},
+      "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}]}],
+      "ecosystem_specific": {"imports": [{"path": "example.com/codec", "symbols": ["Decode"]}]}
+    }
+  ],
+  "references": [],
+  "database_specific": {"url": "https://pkg.go.dev/vuln/GO-2024-0004", "review_status": "REVIEWED"}
+}

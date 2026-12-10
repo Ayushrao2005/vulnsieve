@@ -1,0 +1,229 @@
+{
+  "total_advisories": 4889,
+  "withdrawn": 20,
+  "review_status": {
+    "REVIEWED": 1303,
+    "UNREVIEWED": 3586
+  },
+  "symbol_status": {
+    "symbols": 1072,
+    "whole_package": 93,
+    "partial": 12,
+    "no_packages": 3712
+  },
+  "module_kind": {
+    "third_party": 4662,
+    "stdlib": 206,
+    "mixed": 21
+  },
+  "review_status_x_symbol_status": {
+    "REVIEWED": {
+      "no_packages": 214,
+      "partial": 12,
+      "symbols": 988,
+      "whole_package": 89
+    },
+    "UNREVIEWED": {
+      "no_packages": 3498,
+      "symbols": 84,
+      "whole_package": 4
+    }
+  },
+  "module_kind_x_symbol_status": {
+    "mixed": {
+      "partial": 2,
+      "symbols": 18,
+      "whole_package": 1
+    },
+    "stdlib": {
+      "partial": 1,
+      "symbols": 167,
+      "whole_package": 38
+    },
+    "third_party": {
+      "no_packages": 3712,
+      "partial": 9,
+      "symbols": 887,
+      "whole_package": 54
+    }
+  },
+  "with_at_least_one_symbol": 1084,
+  "with_platform_restriction": 35,
+  "with_cve_alias": 4414,
+  "with_ghsa_alias": 4548,
+  "job1_eligible": 977,
+  "job1_exclusion_reasons_nonexclusive": {
+    "symbol_status:whole_package": 93,
+    "symbol_status:partial": 12,
+    "unreviewed": 3586,
+    "symbol_status:no_packages": 3712,
+    "withdrawn": 20
+  },
+  "job1_eligible_module_kind": {
+    "third_party": 792,
+    "stdlib": 167,
+    "mixed": 18
+  },
+  "published_by_year": {
+    "2021": {
+      "total": 101,
+      "job1_eligible": 96,
+      "reviewed": 101,
+      "withdrawn": 0
+    },
+    "2022": {
+      "total": 192,
+      "job1_eligible": 179,
+      "reviewed": 192,
+      "withdrawn": 0
+    },
+    "2023": {
+      "total": 140,
+      "job1_eligible": 122,
+      "reviewed": 140,
+      "withdrawn": 0
+    },
+    "2024": {
+      "total": 1310,
+      "job1_eligible": 145,
+      "reviewed": 240,
+      "withdrawn": 6
+    },
+    "2025": {
+      "total": 743,
+      "job1_eligible": 85,
+      "reviewed": 155,
+      "withdrawn": 2
+    },
+    "2026": {
+      "total": 2403,
+      "job1_eligible": 350,
+      "reviewed": 475,
+      "withdrawn": 12
+    }
+  },
+  "symbols_per_advisory_with_symbols": {
+    "n": 1084,
+    "min": 1,
+    "median": 4.0,
+    "mean": 16.18,
+    "max": 680
+  },
+  "symbols_per_advisory_job1_eligible": {
+    "n": 977,
+    "min": 1,
+    "median": 4,
+    "mean": 15.69,
+    "max": 680
+  },
+  "symbols_histogram_job1_eligible": {
+    "1": 203,
+    "2": 161,
+    "3": 102,
+    "4-5": 133,
+    "6-10": 158,
+    "11-20": 93,
+    "21-50": 62,
+    "51+": 65
+  },
+  "packages_per_advisory_all": {
+    "n": 4889,
+    "min": 0,
+    "median": 0,
+    "mean": 0.38,
+    "max": 23
+  },
+  "modules_per_advisory_all": {
+    "n": 4889,
+    "min": 1,
+    "median": 1,
+    "mean": 1.42,
+    "max": 22
+  },
+  "backfill_check": {
+    "id_year_ne_published_year": 744,
+    "published_after_id_year": 740,
+    "published_before_id_year": 4,
+    "pairs_id_year_to_published_year": {
+      "2020->2021": 43,
+      "2021->2022": 31,
+      "2022->2021": 4,
+      "2022->2023": 6,
+      "2022->2024": 385,
+      "2023->2024": 261,
+      "2024->2025": 6,
+      "2025->2026": 8
+    },
+    "examples": [
+      {
+        "id": "GO-2020-0001",
+        "published": "2021-04-14T20:04:52Z",
+        "review_status": "REVIEWED"
+      },
+      {
+        "id": "GO-2022-0449",
+        "published": "2024-08-21T15:11:31Z",
+        "review_status": "UNREVIEWED"
+      },
+      {
+        "id": "GO-2022-0818",
+        "published": "2024-08-21T15:29:02Z",
+        "review_status": "UNREVIEWED"
+      },
+      {
+        "id": "GO-2022-1217",
+        "published": "2024-08-21T16:03:59Z",
+        "review_status": "UNREVIEWED"
+      },
+      {
+        "id": "GO-2023-1865",
+        "published": "2024-08-20T20:31:35Z",
+        "review_status": "UNREVIEWED"
+      }
+    ]
+  },
+  "candidate_cutoffs": [
+    {
+      "cutoff": "2024-07-01",
+      "test_pool_after_cutoff": 489,
+      "dev_pool_before_cutoff": 488,
+      "dev_pool_last_365d": 152,
+      "after_pool_ge_210": true
+    },
+    {
+      "cutoff": "2025-01-01",
+      "test_pool_after_cutoff": 435,
+      "dev_pool_before_cutoff": 542,
+      "dev_pool_last_365d": 145,
+      "after_pool_ge_210": true
+    },
+    {
+      "cutoff": "2025-07-01",
+      "test_pool_after_cutoff": 392,
+      "dev_pool_before_cutoff": 585,
+      "dev_pool_last_365d": 97,
+      "after_pool_ge_210": true
+    },
+    {
+      "cutoff": "2026-01-01",
+      "test_pool_after_cutoff": 350,
+      "dev_pool_before_cutoff": 627,
+      "dev_pool_last_365d": 85,
+      "after_pool_ge_210": true
+    },
+    {
+      "cutoff": "2026-04-01",
+      "test_pool_after_cutoff": 304,
+      "dev_pool_before_cutoff": 673,
+      "dev_pool_last_365d": 109,
+      "after_pool_ge_210": true
+    }
+  ],
+  "snapshot": {
+    "url": "https://vuln.go.dev/vulndb.zip",
+    "downloaded_at": "2026-12-10T12:51:45Z",
+    "sha256": "2852263518bdd713669e9933f20b63e6574d361ef7849c77df4038d806bdbe80",
+    "size_bytes": 3684635,
+    "db_modified": "2026-12-04T21:12:45Z"
+  }
+}
