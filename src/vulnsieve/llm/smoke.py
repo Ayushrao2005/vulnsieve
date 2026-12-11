@@ -4,7 +4,7 @@ Prints only: provider, the model version the API reports, and OK/FAIL.
 It never prints, logs or puts the key in an error message (not even partly).
 
     python -m vulnsieve.llm.smoke
-    python -m vulnsieve.llm.smoke --groq-model openai/gpt-oss-20b --gemini-model gemini-3.6-flash
+    python -m vulnsieve.llm.smoke --groq-model openai/gpt-oss-20b --gemini-model gemini-3.1-flash-lite
 
 Keys are read from .env in the project root (GROQ_API_KEY, GEMINI_API_KEY) with python-dotenv.
 The key travels only in a request HEADER, never in the URL, so it cannot leak through URLs in
@@ -26,7 +26,7 @@ from vulnsieve import PROJECT_ROOT
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # 500 RPD free; never default to a 20-RPD model
 TIMEOUT = 30  # seconds
 PROMPT = "Reply with the single word OK."
 

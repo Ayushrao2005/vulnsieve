@@ -24,11 +24,11 @@ def test_ok_prints_reported_model_and_no_key():
         assert FAKE_GROQ not in url and FAKE_GEMINI not in url  # key never in the URL
         if "groq" in url:
             return FakeResp(200, {"model": "openai/gpt-oss-120b"})
-        return FakeResp(200, {"modelVersion": "gemini-3.8-flash-001"})
+        return FakeResp(200, {"modelVersion": "gemini-3.5-flash-lite-001"})
 
-    lines = smoke.run({"groq": FAKE_GROQ, "gemini": FAKE_GEMINI}, "openai/gpt-oss-120b", "gemini-3.8-flash", post)
+    lines = smoke.run({"groq": FAKE_GROQ, "gemini": FAKE_GEMINI}, "openai/gpt-oss-120b", "gemini-3.5-flash-lite", post)
     out = "\n".join(lines)
-    assert "reported=gemini-3.8-flash-001" in out and out.count(" OK") == 2
+    assert "reported=gemini-3.5-flash-lite-001" in out and out.count(" OK") == 2
     assert FAKE_GROQ not in out and FAKE_GEMINI not in out
 
 
