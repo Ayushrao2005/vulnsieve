@@ -1,6 +1,7 @@
 """VulnSieve: reduce vulnerability-alert noise by checking reachability.
 
 Phase 0: download and analyse the Go vulnerability database (no LLM code).
+Phase 1: Job 2 ground truth with govulncheck (vulnsieve.job2, no LLM code).
 """
 
 from pathlib import Path

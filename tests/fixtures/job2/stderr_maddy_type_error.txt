@@ -1,0 +1,8 @@
+govulncheck: loading packages: 
+There are errors with the provided package patterns:
+
+<gomodcache>\github.com\foxcpp\go-imap-sql@v0.5.1-0.20240121160244-7f314a0fe78a\errors_noncgo.go:12:18: impossible type assertion: err.(pq.Error)
+	pq.Error does not implement error (method Error has pointer receiver)
+
+For details on package patterns, see https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns.
+

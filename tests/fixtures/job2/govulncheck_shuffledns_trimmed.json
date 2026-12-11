@@ -1,0 +1,171 @@
+{
+  "config": {
+    "protocol_version": "v1.0.0",
+    "scanner_name": "govulncheck",
+    "scanner_version": "v1.11.0",
+    "db": "file:///<project>/data/vulndb",
+    "db_last_modified": "2026-12-04T21:12:45Z",
+    "go_version": "go1.27.5",
+    "scan_level": "symbol",
+    "scan_mode": "source"
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2025-3922",
+    "fixed_version": "v0.5.15",
+    "trace": [
+      {
+        "module": "github.com/ulikunitz/xz",
+        "version": "v0.5.11"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2025-3922",
+    "fixed_version": "v0.5.15",
+    "trace": [
+      {
+        "module": "github.com/ulikunitz/xz",
+        "version": "v0.5.11",
+        "package": "github.com/ulikunitz/xz"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2025-3922",
+    "fixed_version": "v0.5.15",
+    "trace": [
+      {
+        "module": "github.com/ulikunitz/xz",
+        "version": "v0.5.11",
+        "package": "github.com/ulikunitz/xz",
+        "function": "String",
+        "receiver": "footer",
+        "position": {
+          "filename": "format.go",
+          "offset": 3912,
+          "line": 189,
+          "column": 17
+        }
+      },
+      {
+        "module": "stdlib",
+        "version": "v1.27.5",
+        "package": "fmt",
+        "function": "handleMethods",
+        "receiver": "*pp",
+        "position": {
+          "filename": "src/fmt/print.go",
+          "offset": 18674,
+          "line": 666,
+          "column": 37
+        }
+      },
+      {
+        "module": "stdlib",
+        "version": "v1.27.5",
+        "package": "fmt",
+        "function": "printArg",
+        "receiver": "*pp",
+        "position": {
+          "filename": "src/fmt/print.go",
+          "offset": 20801,
+          "line": 739,
+          "column": 22
+        }
+      },
+      {
+        "module": "stdlib",
+        "version": "v1.27.5",
+        "package": "fmt",
+        "function": "doPrintf",
+        "receiver": "*pp",
+        "position": {
+          "filename": "src/fmt/print.go",
+          "offset": 29694,
+          "line": 1062,
+          "column": 16
+        }
+      },
+      {
+        "module": "stdlib",
+        "version": "v1.27.5",
+        "package": "fmt",
+        "function": "Sprintf",
+        "position": {
+          "filename": "src/fmt/print.go",
+          "offset": 6956,
+          "line": 231,
+          "column": 12
+        }
+      },
+      {
+        "module": "github.com/projectdiscovery/gologger",
+        "version": "v1.1.12",
+        "package": "github.com/projectdiscovery/gologger",
+        "function": "Msgf",
+        "receiver": "*Event",
+        "position": {
+          "filename": "gologger.go",
+          "offset": 3281,
+          "line": 139,
+          "column": 25
+        }
+      },
+      {
+        "module": "github.com/projectdiscovery/shuffledns",
+        "package": "github.com/projectdiscovery/shuffledns/pkg/massdns",
+        "function": "Run",
+        "receiver": "*Instance",
+        "position": {
+          "filename": "pkg/massdns/process.go",
+          "offset": 2646,
+          "line": 82,
+          "column": 24
+        }
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3333",
+    "fixed_version": "v0.33.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.23.0"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3333",
+    "fixed_version": "v0.33.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.23.0",
+        "package": "golang.org/x/net/html"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3321",
+    "fixed_version": "v0.31.0",
+    "trace": [
+      {
+        "module": "golang.org/x/crypto",
+        "version": "v0.21.0"
+      }
+    ]
+  }
+}

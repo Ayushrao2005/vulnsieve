@@ -1,0 +1,32 @@
+{
+ "candidates_listed_at": "2026-12-11T10:06:31Z",
+ "db_modified": "2026-12-04T21:12:45Z",
+ "db_sha256": "2852263518bdd713669e9933f20b63e6574d361ef7849c77df4038d806bdbe80",
+ "draws": 68,
+ "env": {
+  "CGO_ENABLED": "0",
+  "GOENV": "off",
+  "GOFLAGS": "-mod=readonly",
+  "GOPROXY": "https://proxy.golang.org",
+  "GOTOOLCHAIN": "local",
+  "GOVCS": "*:off",
+  "GOWORK": "off"
+ },
+ "excluded": {
+  "stdlib_advisory_repo_pairs": 0,
+  "stdlib_findings": 0
+ },
+ "failed": 11,
+ "generated_at": "2026-12-11T13:25:06Z",
+ "go_version": "go1.27.5",
+ "goarch": "amd64",
+ "goos": "linux",
+ "govulncheck_version": "v1.11.0",
+ "max_draws": 70,
+ "n_candidates": 2068,
+ "ok": 35,
+ "pairs": 1307,
+ "skipped": 22,
+ "stop_reason": "target_reached",
+ "target_ok": 35
+}

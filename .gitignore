@@ -27,3 +27,8 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Phase 1 (Job 2): clones of untrusted repos, Go caches, extracted DB, tools
+data/job2/
+data/vulndb/
+data/tools/

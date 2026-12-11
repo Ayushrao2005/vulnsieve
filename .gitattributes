@@ -1,0 +1,9 @@
+# Store text files with LF line endings in git, whatever OS edits them.
+# Stops the "LF will be replaced by CRLF" warnings on Windows.
+* text=auto eol=lf
+
+# Never touch binary files.
+*.zip binary
+*.png binary
+*.jpg binary
+*.gz binary
