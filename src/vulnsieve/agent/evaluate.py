@@ -9,6 +9,10 @@ This module reads the LABELS (to report accuracy), so the agent code never impor
 Pilot model rule (fixed 2026-12-11, before the pilot): gemini-3.5-flash-lite stays the main model unless
 more than 20% of its sessions give invalid JSON at the first try, or more than 20% of its tool calls are
 broken (bad JSON arguments or an unknown tool). Pilot accuracy is never used for any choice.
+The rule is unchanged for p2. Reported next to it (not part of the rule): the tool-error rate (tool calls whose
+result was an error, e.g. a wrong name or missing file), tool calls per tool reply, alias keys used, chain
+validity before/after the chain repair, and the comparison-model rule: if more than 25% of the comparison
+model's p2 pilot sessions fail with an LLM error, it is replaced by qwen/qwen3.8-27b (decided 2026-12-11).
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from vulnsieve.job2.score import counts, key_of, load_gold, metrics
 DEV_RUNS = PROJECT_ROOT / "results" / "job2" / "dev_runs.jsonl"
 MODEL_RULE_MAX = 0.20
 SIZE_FALLBACK_STOP = 0.25  # gpt-oss: stop and ask if more size-driven fallbacks than this
+COMPARISON_FAIL_MAX = 0.25  # comparison model: replaced by qwen/qwen3.8-27b if more sessions fail than this
 
 
 def _read_jsonl(p: Path) -> list[dict[str, Any]]:
@@ -81,6 +86,20 @@ def summarize(run_id: str, results_dir: Path = RESULTS_DIR, with_accuracy: bool 
         "invalid_json_first_rate": _rate(sum(1 for x in sessions if x["invalid_json_first"]), n_s),
         "repaired_sessions": sum(x["repaired"] for x in sessions),
         "broken_tool_call_rate": _rate(sum(x["broken_tool_calls"] for x in sessions), tool_calls),
+        "tool_error_rate": _rate(sum(x.get("tool_errors", 0) for x in sessions), tool_calls),
+        "tool_calls_per_tool_reply": (round(tool_calls / sum(x["tool_replies"] for x in sessions), 2)
+                                      if sessions and "tool_replies" in sessions[0]
+                                      and sum(x["tool_replies"] for x in sessions) else None),
+        "alias_keys_used": sum(x.get("alias_keys_used", 0) for x in sessions),
+        "llm_error_session_rate": _rate(sum(1 for x in sessions if x.get("error")
+                                            and not x["error"].startswith("RequestTooLarge")), n_s),
+        "parse_retry_sessions": sum(1 for x in sessions if x.get("parse_retries")),
+        "text_protocol_sessions": sum(1 for x in sessions if x.get("text_protocol")),
+        "chain_repair_sessions": sum(1 for x in sessions if x.get("chain_repair_used")),
+        "chain_repair_verdict_changes_ignored": sum(x.get("chain_repair_verdict_changes", 0) for x in sessions),
+        "called_chains_valid_first": (f"{sum(x['chains_valid_first'] for x in sessions)}/"
+                                      f"{sum(x['chains_called_first'] for x in sessions)}"
+                                      if sessions and "chains_called_first" in sessions[0] else None),
         "elision_rate": _rate(sum(1 for x in sessions if x["elided_results"]), n_s),
         "answer_now_rate": _rate(sum(1 for x in sessions if x["answer_now_used"]), n_s),
         "answer_now_reasons": dict(Counter(x.get("answer_now_reason") for x in sessions if x["answer_now_used"])),
@@ -96,6 +115,9 @@ def summarize(run_id: str, results_dir: Path = RESULTS_DIR, with_accuracy: bool 
     inv, brk = s["invalid_json_first_rate"] or 0, s["broken_tool_call_rate"] or 0
     s["model_rule"] = {"invalid_json_first_rate": inv, "broken_tool_call_rate": brk, "limit": MODEL_RULE_MAX,
                        "passes": inv <= MODEL_RULE_MAX and brk <= MODEL_RULE_MAX}
+    fail = s["llm_error_session_rate"] or 0
+    s["comparison_rule"] = {"llm_error_session_rate": fail, "limit": COMPARISON_FAIL_MAX,
+                            "passes": fail <= COMPARISON_FAIL_MAX}
     s["accuracy_note"] = "pilot: few sessions, NOT used for any choice" if meta["groups"] != "all" else "full DEV"
     s["accuracy_on_covered_pairs"] = accuracy(decisions) if with_accuracy else None
     return s

@@ -43,7 +43,11 @@ CACHE_DIR = DATA_JOB2 / "llm_cache"
 BUDGET_FILE = DATA_JOB2 / "llm_budget.json"
 PILOT_SEED = 20261211
 PILOT_N = 5
-PROVIDER = {"gemini-3.5-flash-lite": "gemini", "openai/gpt-oss-120b": "groq"}
+# p2 pilot (decided 2026-12-11 after the p1 pilot): a FRESH draw with a NEW seed, excluding the p1 pilot sessions,
+# so the p2 fixes are tested on sessions not seen before. Main model: 5 of the 49 other DEV sessions. Comparison
+# model: 5 of the 15 subset sessions not in its p1 pilot (the 20-session subset itself stays fixed).
+PILOT2_SEED = 20261212
+PROVIDER = {"gemini-3.5-flash-lite": "gemini", "openai/gpt-oss-120b": "groq", "qwen/qwen3.8-27b": "groq"}
 # Per-model session settings. Groq free tier: 8K tokens per minute, and one request may not exceed it.
 CONFIGS = {
     "gemini": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=4096, context_tokens=60_000),
@@ -85,18 +89,40 @@ def gptoss_subset(toolbox_factory=None, out_dir: Path = RESULTS_DIR) -> dict[str
     return doc
 
 
+SUBSET_MODES = ("gptoss-pilot", "gptoss-20", "subset-pilot2")
+GROUP_MODES = ("pilot", "pilot2", "all") + SUBSET_MODES
+
+
+def pilot2_ids(ids: list[str], exclude: list[str]) -> list[str]:
+    """Fresh pilot: PILOT_N of `ids` minus `exclude`, drawn with PILOT2_SEED (sorted input -> stable)."""
+    pool = sorted(set(ids) - set(exclude))
+    return random.Random(PILOT2_SEED).sample(pool, PILOT_N)
+
+
 def select_groups(groups: list[dict[str, Any]], which: str) -> list[dict[str, Any]]:
-    if which in ("gptoss-pilot", "gptoss-20"):
+    if which in SUBSET_MODES:
         sub = gptoss_subset()
-        ids = sub["pilot"] if which == "gptoss-pilot" else sub["sample_order"]
+        if which == "gptoss-pilot":
+            ids = sub["pilot"]
+        elif which == "gptoss-20":
+            ids = sub["sample_order"]
+        else:
+            ids = pilot2_ids(sub["sample_order"], sub["pilot"])
         return [sub["groups"][i] for i in ids]
     groups = sorted(groups, key=lambda g: g["group_id"])
     if which == "all":
         return groups
+    p1 = sorted(random.Random(PILOT_SEED).sample(groups, PILOT_N), key=lambda g: g["group_id"])
     if which == "pilot":
-        picked = random.Random(PILOT_SEED).sample(groups, PILOT_N)
-        return sorted(picked, key=lambda g: g["group_id"])
+        return p1
+    if which == "pilot2":
+        ids = set(pilot2_ids([g["group_id"] for g in groups], [g["group_id"] for g in p1]))
+        return [g for g in groups if g["group_id"] in ids]
     raise ValueError(f"unknown group selection {which!r}")
+
+
+def seed_of(which: str) -> int | None:
+    return {"all": None, "pilot2": PILOT2_SEED, "subset-pilot2": PILOT2_SEED}.get(which, PILOT_SEED)
 
 
 def safe_name(s: str) -> str:
@@ -149,7 +175,7 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
     cfg = CONFIGS[provider]
     limits_for(provider, model)  # refuse models without recorded limits
     groups = select_groups(groups if groups is not None else (
-        [] if which.startswith("gptoss") else view_b_groups("dev")), which)
+        [] if which in SUBSET_MODES else view_b_groups("dev")), which)
     run_id = run_id or f"{datetime.now(timezone.utc):%Y%m%d}-{PR.PROMPT_VERSION}-{safe_name(model)}-{which}"
     rdir, ddir = results_dir / run_id, data_dir / run_id
     rdir.mkdir(parents=True, exist_ok=True)
@@ -157,8 +183,9 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
     meta_path = rdir / "run_meta.json"
     meta = {"run_id": run_id, "split": "dev", "provider": provider, "model_requested": model,
             "prompt_version": PR.PROMPT_VERSION, "prompt_sha256": PR.prompt_sha256(), "session_config": cfg.__dict__,
-            "max_advisories_per_session": 1 if which.startswith("gptoss") else MAX_ADVISORIES_PER_SESSION, "groups": which,
-            "pilot_seed": PILOT_SEED if which != "all" else None, "group_ids": [g["group_id"] for g in groups],
+            "answer_now_at_reply": cfg.answer_at,
+            "max_advisories_per_session": 1 if which in SUBSET_MODES else MAX_ADVISORIES_PER_SESSION, "groups": which,
+            "pilot_seed": seed_of(which), "group_ids": [g["group_id"] for g in groups],
             "limits_date": LIMITS_DATE, "git": git_state(),
             "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     if meta_path.exists():
@@ -209,7 +236,7 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, choices=sorted(PROVIDER))
-    p.add_argument("--groups", default="pilot", choices=["pilot", "all", "gptoss-pilot", "gptoss-20"])
+    p.add_argument("--groups", default="pilot", choices=list(GROUP_MODES))
     p.add_argument("--split", default="dev", choices=["dev", "test"])
     p.add_argument("--run-id")
     p.add_argument("--dry-run", action="store_true", help="show the sessions and packet sizes; no LLM call")

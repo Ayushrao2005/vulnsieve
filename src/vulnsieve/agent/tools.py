@@ -98,7 +98,8 @@ _I = {"type": "integer"}
 
 TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "function_info",
-     "description": "Location, body span and entry-point status of a function. name is F, T.M (method) or F$1 (closure).",
+     "description": "Location, body span and entry-point status of a function. name is F, T.M (method) or F$1 (closure); "
+                    "the full form package/path.Name is also accepted.",
      "parameters": _p(package=_S, name=_S)},
     {"name": "callers",
      "description": "Who can call this function: static call sites, interface calls that may dispatch to it "
@@ -127,6 +128,19 @@ TOOL_NAMES = [t["name"] for t in TOOL_SPECS]
 
 
 # --------------------------------------------------------------------------- the tools
+
+def split_full_name(package: str, name: str) -> tuple[str, str]:
+    """("pkg/path", "pkg/path.T.M") -> ("pkg/path", "T.M"); ("", "pkg/path.T.M") -> ("pkg/path", "T.M").
+    Anything else is returned unchanged."""
+    if package and name.startswith(package + ".") and len(name) > len(package) + 1:
+        return package, name[len(package) + 1:]
+    if not package and "." in name:
+        slash = name.rfind("/")
+        dot = name.find(".", slash + 1)
+        if dot > 0 and dot < len(name) - 1:
+            return name[:dot], name[dot + 1:]
+    return package, name
+
 
 def _loc(r: dict[str, Any]) -> str:
     return f"{r['path']}:{r['line']}" if r.get("path") else "(no source position)"
@@ -169,7 +183,14 @@ class Toolbox:
             return f"error: tool failed ({type(e).__name__})"
 
     def _resolve_fn(self, package: str, name: str) -> list[dict[str, Any]]:
+        """Accepts name as "Name" / "T.M" / "F$1", or the full "package/path.Name" form (p2): an exact match is
+        tried first, then the name with a matching package prefix removed. With an empty package, the package
+        is taken from the full name (path up to the first '.' after the last '/')."""
         fns = self.index.find_fn(package, name)
+        if not fns:
+            pkg, short = split_full_name(package, name)
+            if (pkg, short) != (package, name):
+                fns = self.index.find_fn(pkg, short)
         if not fns:
             raise ToolError(f"no function {name!r} in package {package!r} in this build")
         return fns

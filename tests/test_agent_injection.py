@@ -21,7 +21,8 @@ GROUP = {"group_id": "fixture/injectmod@000000000000:example.com/vulndep#0", "re
          "commit_sha": "0" * 40, "module": "example.com/vulndep",
          "tasks": [{"repo": "fixture/injectmod", "commit_sha": "0" * 40, "module": "example.com/vulndep",
                     "advisory_id": "GO-T-0100", "vulnerable": [{"package": VULN, "symbols": ["Parse"]}]}]}
-CFG = AG.SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=512, context_tokens=60_000)
+CFG = AG.SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=512, context_tokens=60_000,
+                       chain_repair=False)  # the chain-repair turn has its own injection test below
 
 
 @pytest.fixture(scope="module")

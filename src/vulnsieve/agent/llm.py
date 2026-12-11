@@ -70,6 +70,15 @@ class RequestTooLarge(LLMError):
     """One request is larger than the provider's per-minute token limit (Groq free tier: 8K TPM)."""
 
 
+class ToolCallParseFailed(LLMError):
+    """Groq HTTP 400 tool_use_failed / output_parse_failed: the provider could not parse the model's own tool
+    call. Retried ONCE by MeteredLLM; if it fails again the agent switches that session to the plain-JSON-in-text
+    tool protocol (p2, one fix attempt)."""
+
+
+TOOL_PARSE_KINDS = ("tool_use_failed", "output_parse_failed")
+
+
 class ModelChanged(LLMError):
     """The provider reported a different model version than at the start of the run."""
 
@@ -175,6 +184,8 @@ def classify(resp: Any) -> None:
         raise RetryableError(f"HTTP 429 {kind}".strip(), parse_retry_after(resp.headers.get("Retry-After")))
     if code >= 500:
         raise RetryableError(f"HTTP {code} {kind}".strip(), parse_retry_after(resp.headers.get("Retry-After")))
+    if code == 400 and kind in TOOL_PARSE_KINDS:
+        raise ToolCallParseFailed(f"HTTP 400 {kind}")
     raise LLMError(f"HTTP {code} {kind}".strip())
 
 
@@ -442,6 +453,7 @@ class MeteredLLM:
     monotonic: Callable[[], float] = time.monotonic
     calls_live: int = 0
     calls_cached: int = 0
+    parse_retries: int = 0  # ToolCallParseFailed retries (each also counts as a request)
 
     def cache_key(self, body: dict[str, Any]) -> str:
         blob = json.dumps({"provider": self.client.provider, "model": self.client.model, "body": body},
@@ -467,7 +479,10 @@ class MeteredLLM:
         est = estimate_tokens(body, max_tokens)
         if self.budget:
             self.budget.check(est)
+        before = self.parse_retries
         r, err = self._send_with_retries(body, est)
+        if self.parse_retries > before:
+            meta = {**(meta or {}), "parse_retry": True}
         if err is not None:
             self._log(None, key, meta, err)
             raise err
@@ -487,6 +502,7 @@ class MeteredLLM:
         return r
 
     def _send_with_retries(self, body: dict[str, Any], est: int) -> tuple[LLMResponse | None, LLMError | None]:
+        parse_retry_used = False
         for attempt in range(1, MAX_ATTEMPTS + 1):
             if self.pacer:
                 self.pacer.wait(est)
@@ -497,6 +513,16 @@ class MeteredLLM:
                 err: LLMError = RetryableError(type(e).__name__)
             except RetryableError as e:
                 err = e
+            except ToolCallParseFailed as e:  # retried exactly once, without backoff
+                if self.pacer:
+                    self.pacer.record(0)
+                if self.budget is not None:
+                    self.budget.add(1, 0)
+                if parse_retry_used:
+                    return None, e
+                parse_retry_used = True
+                self.parse_retries += 1
+                continue
             except LLMError as e:  # daily quota, 4xx: no retry
                 if self.budget is not None and not isinstance(e, DailyQuotaExhausted):
                     self.budget.add(1, 0)

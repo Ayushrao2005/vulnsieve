@@ -58,7 +58,7 @@ def llm_with(tmp_path, script):
 
 def cfg(**k):
     return AG.SessionConfig(**{"max_llm_calls": 8, "max_tool_calls": 25, "max_output_tokens": 512,
-                               "context_tokens": 60_000, **k})
+                               "context_tokens": 60_000, "chain_repair": False, **k})
 
 
 # --------------------------------------------------------------------------- packet
@@ -159,11 +159,22 @@ def test_llm_error_falls_back_and_run_stoppers_propagate(tmp_path, tb):
 # --------------------------------------------------------------------------- caps
 
 def test_llm_call_cap_forces_answer_without_tools(tmp_path, tb):
-    loop = [fake_reply(tool_calls=[{"name": "entry_points", "args": {"package": ""}}]) for _ in range(3)]
+    # p2: ANSWER_NOW comes at reply max-1 (here 3 of 4), leaving the last reply for a repair
+    loop = [fake_reply(tool_calls=[{"name": "entry_points", "args": {"package": ""}}]) for _ in range(2)]
     llm, fc = llm_with(tmp_path, loop + [fake_reply(answer(*GOOD))])
     r = AG.run_session(GROUP, tb, llm, cfg(max_llm_calls=4), SALT)
-    assert r.llm_calls == 4 and r.answer_now_used
+    assert r.llm_calls == 3 and r.answer_now_used and r.answer_now_reason == "reply_cap"
     assert fc.requests[-1]["tools"] == [] and fc.requests[-1]["messages"][-1]["content"] == PR.ANSWER_NOW
+    assert AG.SessionConfig().answer_at == 7  # real runs: answer asked at reply 7 of 8
+
+
+def test_reserved_reply_repairs_an_invalid_answer_at_answer_now(tmp_path, tb):
+    loop = [fake_reply(tool_calls=[{"name": "entry_points", "args": {"package": ""}}]) for _ in range(2)]
+    llm, fc = llm_with(tmp_path, loop + [fake_reply("A1 is called, I think."), fake_reply(answer(*GOOD))])
+    r = AG.run_session(GROUP, tb, llm, cfg(max_llm_calls=4), SALT)
+    assert (r.llm_calls, r.invalid_json_first, r.repaired) == (4, 1, 1)
+    assert {d.fallback for d in r.decisions} == {None}
+    assert "not valid JSON" in fc.requests[-1]["messages"][-1]["content"]
 
 
 def test_llm_call_cap_without_answer_is_invalid_json(tmp_path, tb):
@@ -251,8 +262,9 @@ def test_runner_writes_logs_and_resumes(tmp_path, tb, monkeypatch):
     monkeypatch.setattr("vulnsieve.agent.llm.limits_for", lambda p, m: {"rpm": None, "tpm": None, "rpd": 100, "tpd": None})
     kw = dict(groups=[GROUP], toolbox_factory=lambda repo, sha: tb, results_dir=tmp_path / "res",
               data_dir=tmp_path / "data", cache_dir=tmp_path / "cache", budget_file=tmp_path / "budget.json")
-    out = RN.run("fake-model", "all", "r1", client=FakeClient([fake_reply(answer(*GOOD))]), **kw)
-    assert out["status"] == "complete" and out["live_calls"] == 1
+    # second reply = the chain-repair turn (A3/A4 are "called" with empty chains)
+    out = RN.run("fake-model", "all", "r1", client=FakeClient([fake_reply(answer(*GOOD))] * 2), **kw)
+    assert out["status"] == "complete" and out["live_calls"] == 2
     sess = [json.loads(x) for x in (tmp_path / "res" / "r1" / "sessions.jsonl").read_text().splitlines()]
     assert sess[0]["decisions"][1]["prediction"] == "not_called" and sess[0]["decisions"][1]["repo"] == "fixture/agentmod"
     meta = json.loads((tmp_path / "res" / "r1" / "run_meta.json").read_text())
@@ -302,14 +314,16 @@ def test_summary_of_a_fake_run(tmp_path, tb, monkeypatch):
     monkeypatch.setattr(RN, "limits_for", lambda p, m: {})
     monkeypatch.setattr("vulnsieve.agent.llm.limits_for", lambda p, m: {"rpd": 100})
     script = [fake_reply(tool_calls=[{"name": "callers", "args": None, "args_error": "bad"}]), fake_reply("oops"),
-              fake_reply(answer(*GOOD))]
+              fake_reply(answer(*GOOD)), fake_reply(answer(*GOOD))]
     RN.run("fake-model", "all", "r3", client=FakeClient(script), groups=[GROUP], toolbox_factory=lambda r, s: tb,
            results_dir=tmp_path / "res", data_dir=tmp_path / "data", cache_dir=tmp_path / "c", budget_file=tmp_path / "b.json")
     s = EV.summarize("r3", results_dir=tmp_path / "res", with_accuracy=False)
     assert s["sessions"] == 1 and s["advisories"] == 4 and s["model_versions_seen"] == ["fake-model-001"]
     assert s["invalid_json_first_rate"] == 1.0 and s["broken_tool_call_rate"] == 1.0
     assert s["model_rule"]["passes"] is False and s["fallback_by_cause"] == {"none": 4}
-    assert s["per_session"]["replies"]["max"] == 3
+    assert s["per_session"]["replies"]["max"] == 4 and s["chain_repair_sessions"] == 1
+    assert s["called_chains_valid_first"] == "1/3" and s["tool_error_rate"] == 0.0
+    assert s["comparison_rule"]["passes"] is True and s["tool_calls_per_tool_reply"] == 1.0
 
 
 def test_agent_code_never_imports_the_label_reader():

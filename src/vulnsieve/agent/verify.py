@@ -53,13 +53,17 @@ def extract_json(text: str | None) -> dict[str, Any]:
     return obj
 
 
-def validate_answers(obj: dict[str, Any], keys: list[str]) -> dict[str, dict[str, Any]]:
-    """-> {advisory key: answer}. Raises AnswerError for a malformed answer (missing ones are allowed here)."""
+def validate_answers(obj: dict[str, Any], keys: list[str], aliases: dict[str, str] | None = None
+                     ) -> dict[str, dict[str, Any]]:
+    """-> {advisory key: answer}. Raises AnswerError for a malformed answer (missing ones are allowed here).
+    aliases (p2): the advisory ID shown in the packet is accepted for its key ("GO-..." -> "A1"); parsing only."""
     out: dict[str, dict[str, Any]] = {}
     for a in obj["answers"]:
         if not isinstance(a, dict):
             raise AnswerError("an answer is not an object")
         k = a.get("advisory")
+        if aliases and isinstance(k, str) and k in aliases:
+            k = aliases[k]
         if k not in keys:
             raise AnswerError(f"unknown advisory key {str(k)[:20]!r}")
         if k in out:
@@ -88,6 +92,7 @@ class EvidenceCheck:
     n_valid: int = 0
     problems: list[str] = field(default_factory=list)
     chain_valid: bool | None = None  # only for called
+    chain_problems: list[str] = field(default_factory=list)  # why the chain is not valid (shown in a repair turn)
     fn_ids: list[int | None] = field(default_factory=list)
 
     @property
@@ -140,20 +145,34 @@ def edge_ok(ix: CodeIndex, a: int, b: int) -> bool:
 def check_evidence(ix: CodeIndex, sb: Sandbox, evidence: list[dict[str, Any]], verdict: str,
                    vuln_symbols: list[str]) -> EvidenceCheck:
     ec = EvidenceCheck(n_steps=len(evidence))
-    for s in evidence:
+    for n, s in enumerate(evidence, 1):
         ok, why, fid = check_step(ix, sb, s)
         ec.n_valid += ok
         ec.fn_ids.append(fid)
         if not ok:
-            ec.problems.append(why)
+            ec.problems.append(f"step {n}: {why}")
     if verdict == "called":
         ids = ec.fn_ids
-        ec.chain_valid = bool(ids) and all(i is not None for i in ids)
-        if ec.chain_valid:
+        if not ids:
+            ec.chain_problems.append("the chain is empty")
+        elif any(i is None for i in ids):
+            ec.chain_problems.append("some steps are not valid (see above)")
+        else:
             first, last = ix.fn(ids[0]), ix.fn(ids[-1])
-            ec.chain_valid = bool(first["entry"]) and f"{last['pkg']}.{last['name']}" in vuln_symbols \
-                and all(edge_ok(ix, a, b) for a, b in zip(ids, ids[1:]))
+            if not first["entry"]:
+                ec.chain_problems.append(f"first step {_label(first)} is not an entry point of the repository")
+            if f"{last['pkg']}.{last['name']}" not in vuln_symbols:
+                ec.chain_problems.append(f"last step {_label(last)} is not one of the vulnerable symbols")
+            for n, (a, b) in enumerate(zip(ids, ids[1:]), 1):
+                if not edge_ok(ix, a, b):
+                    ec.chain_problems.append(f"step {n} ({_label(ix.fn(a))}) does not call or use step {n + 1} "
+                                             f"({_label(ix.fn(b))})")
+        ec.chain_valid = not ec.chain_problems
     return ec
+
+
+def _label(f: dict[str, Any]) -> str:
+    return f"{f['pkg']}.{f['name']}"[:100]
 
 
 # --------------------------------------------------------------------------- decision
@@ -185,7 +204,8 @@ def decide(p: AdvisoryPacket, answer: dict[str, Any] | None, ix: CodeIndex, sb: 
     if answer is None:
         return fallback(p, "missing_answer")
     ec = check_evidence(ix, sb, answer["evidence"], answer["verdict"], p.symbols)
-    ecj = {"n_steps": ec.n_steps, "n_valid": ec.n_valid, "chain_valid": ec.chain_valid, "problems": ec.problems[:10]}
+    ecj = {"n_steps": ec.n_steps, "n_valid": ec.n_valid, "chain_valid": ec.chain_valid,
+           "problems": (ec.problems + ec.chain_problems)[:10]}
     if answer["verdict"] == "called":
         return Decision(p.advisory_id, "called", answer["confidence"], "called", answer["confidence"], None,
                         answer["evidence"], ecj, reasons=answer["items"])
