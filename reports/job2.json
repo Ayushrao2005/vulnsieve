@@ -627,7 +627,8 @@
   }
  ],
  "proposed_split": {
-  "frozen": false,
+  "frozen": true,
+  "frozen_at": "2026-12-11T13:37:16Z",
   "label_counts": {
    "dev": {
     "called": 65,

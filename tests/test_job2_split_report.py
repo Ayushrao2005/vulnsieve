@@ -98,3 +98,25 @@ def test_pick_spreads_over_repos_and_is_seeded():
     assert [p["label"] for p in s] == ["called"] * 5 + ["imported_only"] * 5
     assert len({p["repo"] for p in s[:5]}) == 3  # all 3 repos used before repeating
     assert pick(pairs, 42, 5) == s
+
+
+def test_freeze_writes_files_and_refuses_overwrite(tmp_path):
+    import json as _json
+
+    from vulnsieve.job2.split import DEV_FILE, META_FILE, TEST_FILE, freeze, read_repo_list
+    ds = tmp_path / "ds"
+    ds.mkdir()
+    repos = [{"full_name": f"o/r{i}", "status": "ok"} for i in range(12)] + [{"full_name": "o/x", "status": "failed"}]
+    pairs = [pair(f"o/r{i}", "GO-1", "m", "called") for i in range(12)]
+    (ds / "repos.jsonl").write_text("\n".join(_json.dumps(r) for r in repos) + "\n", encoding="utf-8")
+    (ds / "pairs.jsonl").write_text("\n".join(_json.dumps(p) for p in pairs) + "\n", encoding="utf-8")
+    (ds / "run_summary.json").write_text(_json.dumps({"db_modified": "d", "db_sha256": "s", "govulncheck_version": "v",
+                                                      "go_version": "g"}), encoding="utf-8")
+    out = tmp_path / "splits"
+    meta = freeze(ds, out, n_dev=4, seed=42)
+    dev, test = read_repo_list(out / DEV_FILE), read_repo_list(out / TEST_FILE)
+    assert len(dev) == 4 and len(test) == 8 and "o/x" not in dev + test
+    assert meta["label_counts"]["dev"]["scoreable"]["called"] == 4
+    assert (out / META_FILE).exists()
+    with pytest.raises(FileExistsError):
+        freeze(ds, out, n_dev=4, seed=42)

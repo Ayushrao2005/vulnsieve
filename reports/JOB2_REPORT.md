@@ -168,9 +168,9 @@ Unique modules: 58. Flags (advisory > 10% or module > 25% of scoreable pairs): *
 
 golang (14), go (11), kubernetes (6), database (4), sql (4), hacktoberfest (3), postgresql (3), csv (3), cli (3), bugbounty (2), osint (2), security (2), monitoring (2), fast (2), json (2), openshift (2), kafka (2), mysql (2), sqlite3 (2), hacktoberfest2021 (1)
 
-## Proposed dev/test split (NOT frozen)
+## Dev/test split (FROZEN)
 
-Group split by repo, seed 42: **10 dev / 25 test repos**. Not written to `splits/` until reviewed.
+Frozen on 2026-12-11T13:37:16Z, before any model or baseline was run. Read from `splits/job2_*`. Group split by repo, seed 42: **10 dev / 25 test repos**.
 
 | Side | required_only | imported_only | called |
 |---|---|---|---|

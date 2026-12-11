@@ -1,0 +1,44 @@
+{
+  "dataset": {
+    "n_pairs": 1307,
+    "pairs_jsonl_sha256": "93244a45ff883e044bb7cf062df05fd4fbf03d3f9c1734c383293541e76a3437",
+    "repos_jsonl_sha256": "33e1d6cbabf095091a190a24d740351c1fa4aa3594828414e68f677d431402c3"
+  },
+  "db_snapshot": {
+    "db_modified": "2026-12-04T21:12:45Z",
+    "db_sha256": "2852263518bdd713669e9933f20b63e6574d361ef7849c77df4038d806bdbe80"
+  },
+  "frozen_at": "2026-12-11T13:37:16Z",
+  "go_version": "go1.27.5",
+  "govulncheck_version": "v1.11.0",
+  "label_counts": {
+    "dev": {
+      "all_pairs_total": 425,
+      "imported_only_vs_called_total": 107,
+      "repos": 10,
+      "scoreable": {
+        "called": 65,
+        "imported_only": 42,
+        "required_only": 279
+      },
+      "scoreable_total": 386
+    },
+    "test": {
+      "all_pairs_total": 882,
+      "imported_only_vs_called_total": 336,
+      "repos": 25,
+      "scoreable": {
+        "called": 226,
+        "imported_only": 110,
+        "required_only": 455
+      },
+      "scoreable_total": 791
+    }
+  },
+  "method": "group split by repo: sort names case-insensitively, random.Random(seed).shuffle, first n_dev = dev",
+  "n_dev_repos": 10,
+  "n_test_repos": 25,
+  "note": "Frozen before any baseline or model was run on Job 2.",
+  "scoreable_rule": "label_basis == 'symbols' and not withdrawn",
+  "seed": 42
+}

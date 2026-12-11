@@ -18,7 +18,7 @@ the agent to Python, where no such tool exists.
 | Phase | What | State |
 |---|---|---|
 | 0 | Go vuln DB snapshot, data quality, Job 1 difficulty, split tool | done |
-| 1 | **Job 2 ground truth**: 35 real Go repos labelled by govulncheck (no LLM code) | done, see [Phase 1](#phase-1-job-2-reachability-ground-truth) |
+| 1 | **Job 2 ground truth**: 35 real Go repos labelled by govulncheck (no LLM code); Job 2 split frozen 2026-12-11 | done, see [Phase 1](#phase-1-job-2-reachability-ground-truth) |
 | 2+ | the agent (free-tier Groq or Gemini) | not started |
 
 ## Phase 0: data + evaluation design (no LLM code)
@@ -33,9 +33,9 @@ Phase 0 produced:
 - A data-quality report and a Job 1 difficulty analysis: [`reports/REPORT.md`](reports/REPORT.md)
   (raw numbers in `reports/data_quality.json` and `reports/difficulty.json`).
 - A time-based split tool (`vulnsieve.split`) that takes the cutoff as a parameter.
-  The split itself is **not frozen yet** (see below).
+  The Job 1 split itself is **not frozen yet** (see below).
 - 44 pytest tests (parsing edge cases, symbol normalisation, difficulty matching, split, retry logic).
-  Phase 1 adds 56 more (100 in total).
+  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split.
 
 ## Key numbers
 
@@ -83,7 +83,7 @@ the text. The agent will usually need the fix commit or the source code to find 
 IDs were published in 2024 (e.g. `GO-2022-0449`, published 2024-08-21). So `published` is the
 date the entry entered this database, which is not always the date the bug became public.
 
-## Evaluation split plan (not frozen in Phase 0)
+## Job 1 evaluation split plan (not frozen yet)
 
 - **Test set** = Job 1 eligible advisories published on or after a cutoff date. The cutoff must
   be after the training cutoff of the LLMs we use (free-tier Groq or Gemini, chosen in Phase 3),
@@ -263,10 +263,13 @@ Picked with a seed (5 `called`, 5 `imported_only`). Full notes: [`reports/job2_s
 The spot-check file ends with a step-by-step guide to re-check 3 pairs on GitHub at the exact commit.
 **First pass done during the build; human re-check pending.**
 
-### Proposed Job 2 dev/test split (NOT frozen)
+### Job 2 dev/test split (FROZEN)
+
+**Job 2 split frozen on 2026-12-11, before any model or baseline was run.** Files: `splits/job2_dev_repos.txt`,
+`splits/job2_test_repos.txt`, `splits/job2_split_meta.json` (see [`splits/README.md`](splits/README.md)).
 
 Group split **by repo**, so no repo appears in both. Pairs from one repo share code and modules, and tuning on
-them would leak test answers. 10 dev / 25 test repos, seed 42 (`vulnsieve.job2.split`):
+them would leak test answers. 10 dev / 25 test repos, seed 42 (`python -m vulnsieve.job2.split --freeze`):
 
 | Side | Repos | required_only | imported_only | called |
 |---|---|---|---|---|
@@ -275,7 +278,19 @@ them would leak test answers. 10 dev / 25 test repos, seed 42 (`vulnsieve.job2.s
 
 Dev repos: ClickHouse/clickhouse-go, go-playground/webhooks, gorse-io/gorse, Masterminds/sprig, mudler/edgevpn,
 OT-CONTAINER-KIT/redis-operator, qor/qor, rapidloop/pgmetrics, shadowsocks/v2ray-plugin, temporalio/sdk-go.
-Nothing is written to `splits/` until the label distribution has been reviewed.
+The meta file stores the sha256 of `pairs.jsonl` and `repos.jsonl`. `tests/test_job2_split_frozen.py` fails if a
+repo is in both sides or if the dataset's label counts change after the freeze.
+
+### Plan for Phase 2 scoring (decided now, before any results)
+
+golang.org/x/net and golang.org/x/crypto together are **71.6% of scoreable pairs**. One aggregate score would
+mostly measure those two modules. So every Job 2 score will be reported:
+
+1. overall (all scoreable pairs);
+2. **per module** (with the number of pairs per module, so small modules are not over-read);
+3. **with golang.org/x/net and golang.org/x/crypto excluded.**
+
+Each also comes in the two views from the results above: (a) all scoreable pairs, and (b) imported_only vs called only.
 
 ### Phase 1 limitations
 
@@ -319,6 +334,7 @@ python -m vulnsieve.job2.vulndb_local    # safe-extract the Phase 0 DB snapshot 
 python -m vulnsieve.job2.run             # select + clone + scan; resumable -> datasets/job2/
 python -m vulnsieve.job2.report          # -> reports/JOB2_REPORT.md, reports/job2.json
 python -m vulnsieve.job2.spotcheck       # seeded sample -> reports/job2_spotcheck_sample.md
+# (already done, do not re-run: python -m vulnsieve.job2.split --freeze  -> splits/job2_*)
 pytest
 ```
 
@@ -336,7 +352,7 @@ src/vulnsieve/job2/   env.py vulndb_local.py selection.py scan.py labels.py run.
 tests/                pytest tests; fixtures in tests/fixtures/ (Phase 1: trimmed REAL govulncheck output)
 datasets/job2/        candidates.json, repos.jsonl, pairs.jsonl, run_summary.json (committed)
 reports/              generated reports + hand-written job2_spotcheck.md (committed)
-splits/               empty until the splits are frozen
+splits/               Job 2 split (frozen 2026-12-11); Job 1 split comes in Phase 3
 data/                 gitignored: raw/, processed/, vulndb/, tools/, job2/ (clones, Go caches, raw scans)
 ```
 

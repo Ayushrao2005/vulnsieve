@@ -14,10 +14,19 @@ import sys
 from collections import Counter, defaultdict
 from typing import Any
 
-from vulnsieve import REPORTS_DIR
+from vulnsieve import REPORTS_DIR, SPLITS_DIR
 from vulnsieve.job2 import DATASET_DIR
 from vulnsieve.job2.labels import LABELS
-from vulnsieve.job2.split import DEFAULT_N_DEV, SEED, propose_split, split_label_counts
+from vulnsieve.job2.split import (
+    DEFAULT_N_DEV,
+    DEV_FILE,
+    META_FILE,
+    SEED,
+    TEST_FILE,
+    propose_split,
+    read_repo_list,
+    split_label_counts,
+)
 from vulnsieve.parse import read_jsonl
 
 ADVISORY_SHARE_FLAG = 0.10
@@ -87,7 +96,13 @@ def compute(repos: list[dict], pairs: list[dict], summary: dict) -> dict[str, An
     flags += [f"module {t['module']} is {t['share']:.1%} of scoreable pairs (> {MODULE_SHARE_FLAG:.0%})"
               for t in top_mod if t["share"] > MODULE_SHARE_FLAG]
 
-    split = propose_split([r["full_name"] for r in ok], DEFAULT_N_DEV, SEED) if len(ok) > DEFAULT_N_DEV else None
+    frozen_meta = None
+    meta_path = SPLITS_DIR / META_FILE
+    if meta_path.exists():  # once frozen, the report shows the frozen files, not a fresh proposal
+        frozen_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        split = {"dev": read_repo_list(SPLITS_DIR / DEV_FILE), "test": read_repo_list(SPLITS_DIR / TEST_FILE)}
+    else:
+        split = propose_split([r["full_name"] for r in ok], DEFAULT_N_DEV, SEED) if len(ok) > DEFAULT_N_DEV else None
 
     topics = Counter(t for r in ok for t in (r.get("topics") or []))
     trace_lens = [len(t) for p in score if p["label"] == "called" for t in p["traces"]]
@@ -149,7 +164,8 @@ def compute(repos: list[dict], pairs: list[dict], summary: dict) -> dict[str, An
         "topics_top20": topics.most_common(20),
         "proposed_split": None if split is None else {
             "seed": SEED, "n_dev": len(split["dev"]), "n_test": len(split["test"]), "repos": split,
-            "label_counts": split_label_counts(split, pairs), "frozen": False,
+            "label_counts": split_label_counts(split, pairs), "frozen": frozen_meta is not None,
+            "frozen_at": frozen_meta["frozen_at"] if frozen_meta else None,
         },
     }
 
@@ -283,10 +299,16 @@ def render(d: dict[str, Any]) -> str:
     w("")
 
     sp = d["proposed_split"]
-    w("## Proposed dev/test split (NOT frozen)\n")
-    if sp:
+    if sp and sp["frozen"]:
+        w("## Dev/test split (FROZEN)\n")
+        w(f"Frozen on {sp['frozen_at']}, before any model or baseline was run. Read from `splits/job2_*`. "
+          f"Group split by repo, seed {sp['seed']}: **{sp['n_dev']} dev / {sp['n_test']} test repos**.\n")
+    else:
+        w("## Proposed dev/test split (NOT frozen)\n")
+    if sp and not sp["frozen"]:
         w(f"Group split by repo, seed {sp['seed']}: **{sp['n_dev']} dev / {sp['n_test']} test repos**. "
           "Not written to `splits/` until reviewed.\n")
+    if sp:
         w("| Side | required_only | imported_only | called |")
         w("|---|---|---|---|")
         for side in ("dev", "test"):

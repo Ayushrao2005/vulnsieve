@@ -1,0 +1,26 @@
+# Job 2 test repos, frozen 2026-12-11T13:37:16Z (seed 42). One repo per line.
+argoproj-labs/argocd-autopilot
+asoul-sig/asouldocs
+benhoyt/goawk
+botlabs-gg/yagpdb
+chaisql/chai
+darkweak/souin
+davyxu/tabtoy
+deviceinsight/kafkactl
+gobwas/ws
+google/cadvisor
+hyperjumptech/grule-rule-engine
+jeessy2/ddns-go
+kevwan/go-stash
+mat/besticon
+mittwald/kubernetes-replicator
+moul/sshportal
+noborus/trdsql
+projectdiscovery/httpx
+rabbitmq/amqp091-go
+rook/rook
+salesforce/sloop
+stakater/Reloader
+tinylib/msgp
+uptrace/bun
+utkusen/urlhunter

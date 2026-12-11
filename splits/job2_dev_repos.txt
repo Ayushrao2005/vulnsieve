@@ -1,0 +1,11 @@
+# Job 2 dev repos, frozen 2026-12-11T13:37:16Z (seed 42). One repo per line.
+ClickHouse/clickhouse-go
+go-playground/webhooks
+gorse-io/gorse
+Masterminds/sprig
+mudler/edgevpn
+OT-CONTAINER-KIT/redis-operator
+qor/qor
+rapidloop/pgmetrics
+shadowsocks/v2ray-plugin
+temporalio/sdk-go
