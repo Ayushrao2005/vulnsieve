@@ -1,0 +1,1 @@
+[{"pkg":"example.com/b3mod/vuln","sym":"Parse"},{"pkg":"example.com/b3mod/vuln","sym":"Map"},{"pkg":"example.com/b3mod/vuln","sym":"Reader.Read"},{"pkg":"example.com/b3mod/vuln","sym":"Reader.Name"},{"pkg":"example.com/b3mod/vuln","sym":"Unused"},{"pkg":"example.com/b3mod/vuln2","sym":"Thing"}]
