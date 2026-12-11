@@ -1,0 +1,32 @@
+{
+ "chosen": "B2b",
+ "chosen_at": "2026-12-11T14:18:45+00:00",
+ "dev_view_b_overall": {
+  "B2a": {
+   "called_total": 65,
+   "f1": 0.3116883116883117,
+   "f2": 0.22058823529411764,
+   "missed_called": 53,
+   "precision": 1.0,
+   "recall": 0.18461538461538463
+  },
+  "B2b": {
+   "called_total": 65,
+   "f1": 0.8695652173913043,
+   "f2": 0.9009009009009008,
+   "missed_called": 5,
+   "precision": 0.821917808219178,
+   "recall": 0.9230769230769231
+  },
+  "B2c": {
+   "called_total": 65,
+   "f1": 0.7768595041322314,
+   "f2": 0.7436708860759494,
+   "missed_called": 18,
+   "precision": 0.8392857142857143,
+   "recall": 0.7230769230769231
+  }
+ },
+ "git_commit": "f39cf09ae751ae8906724a5d20dc471cceff614a",
+ "rule": "highest F2 in view (b) on DEV; tie -> fewer missed called pairs; tie -> name order"
+}
