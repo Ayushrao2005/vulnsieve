@@ -109,12 +109,17 @@ def build_tool() -> None:
     for k in ("GOOS", "GOARCH"):
         env.pop(k, None)  # the tool runs here; only its analysis targets linux
     TOOL_BIN.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["go", "build", "-o", str(TOOL_BIN), "."], cwd=TOOL_SRC, env=env, check=True,
-                   capture_output=True, text=True, timeout=600)
+    # -buildvcs=false -trimpath: otherwise Go stamps the git state into the binary and every commit changes it
+    subprocess.run(["go", "build", "-buildvcs=false", "-trimpath", "-o", str(TOOL_BIN), "."], cwd=TOOL_SRC, env=env,
+                   check=True, capture_output=True, text=True, timeout=600)
 
 
 def tool_sha256() -> str:
-    return hashlib.sha256(TOOL_BIN.read_bytes()).hexdigest()
+    """Cache key for the index: hash of the tool's SOURCE (main.go, go.mod, go.sum), not of the binary."""
+    h = hashlib.sha256()
+    for name in ("main.go", "go.mod", "go.sum"):
+        h.update(name.encode() + b"\0" + (TOOL_SRC / name).read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()
 
 
 def run_tool(module_dir: Path, out_jsonl: Path) -> dict[str, Any]:

@@ -141,3 +141,11 @@ def test_build_index_reuses_cache(ix, monkeypatch):
         raise AssertionError("must not rerun the tool when the cache is valid")
     monkeypatch.setattr(I, "run_tool", boom)
     assert I.build_index(FIX, ix.db) == ix.db
+
+
+def test_cache_key_is_the_tool_source_not_the_binary(monkeypatch, tmp_path):
+    k1 = I.tool_sha256()
+    fake_bin = tmp_path / "reachindex.exe"
+    fake_bin.write_bytes(b"a different binary")
+    monkeypatch.setattr(I, "TOOL_BIN", fake_bin)
+    assert I.tool_sha256() == k1  # rebuilding (or git state stamped into the binary) does not invalidate indexes

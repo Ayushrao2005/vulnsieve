@@ -272,3 +272,9 @@ def test_runner_stops_cleanly_on_budget_and_refuses_test(tmp_path, tb, monkeypat
                  cache_dir=tmp_path / "cache", budget_file=tmp_path / "b.json")
     assert out["status"].startswith("stopped: BudgetStop") and out["remaining_sessions"] == 1
     assert RN.main(["--model", "gemini-3.5-flash-lite", "--split", "test"]) == 2
+
+
+def test_shared_items_are_printed_once(tb):
+    g = {**GROUP, "tasks": [task("GO-T-0001", "Parse"), task("GO-T-0005", "Parse")]}
+    text = render_packet(build_packet(tb.index, g, tb.dispatching_iface_calls))
+    assert " A2-S1 = same as A1-S1" in text and text.count("example.com/vulndep/lib.Use") == 1

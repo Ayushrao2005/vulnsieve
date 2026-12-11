@@ -148,7 +148,11 @@ def build_packet(ix: CodeIndex, group: dict[str, Any], dispatch) -> list[Advisor
 
 
 def render_packet(packets: list[AdvisoryPacket]) -> str:
+    """Items with the same content in several advisories (common: advisories of one module listing the
+    same symbols) are printed once; later ones say "= same as <first ID>" (halves DEV packet tokens).
+    Every ID still needs its own reason in a not_called answer."""
     out = []
+    first_id: dict[str, str] = {}
     for p in packets:
         out.append(f"== {p.key}: advisory {p.advisory_id} (module {p.module})")
         out.append("vulnerable symbols: " + ", ".join(p.symbols))
@@ -159,7 +163,13 @@ def render_packet(packets: list[AdvisoryPacket]) -> str:
                        "vulnerable package was found)")
         else:
             out.append(f"items ({len(p.items)}" + (f" of {p.n_items_total}, TRUNCATED" if p.truncated else "") + "):")
-            out += [" " + i.line() for i in p.items]
+            for i in p.items:
+                body = i.line().split(" ", 1)[1]
+                if body in first_id:
+                    out.append(f" {i.id} = same as {first_id[body]}")
+                else:
+                    first_id[body] = i.id
+                    out.append(" " + i.line())
             if p.truncated:
                 out.append(" (truncated: not_called cannot be accepted for this advisory)")
     return "\n".join(out)
