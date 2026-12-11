@@ -1,0 +1,31 @@
+{
+  "run_id": "pilot-p1-gpt-oss-120b",
+  "split": "dev",
+  "provider": "groq",
+  "model_requested": "openai/gpt-oss-120b",
+  "prompt_version": "p1",
+  "prompt_sha256": "30cba908b426178ec45abcac2a21ef59af91f68f9ce5f0cfe793af73f00c04b1",
+  "session_config": {
+    "max_llm_calls": 8,
+    "max_tool_calls": 25,
+    "max_output_tokens": 1536,
+    "context_tokens": 4400
+  },
+  "max_advisories_per_session": 1,
+  "groups": "gptoss-pilot",
+  "pilot_seed": 20261211,
+  "group_ids": [
+    "qor/qor@90ab4326e1b8:golang.org/x/net#5",
+    "gorse-io/gorse@ab030fd42b0a:go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp#0",
+    "gorse-io/gorse@ab030fd42b0a:github.com/jackc/pgx/v4#0",
+    "mudler/edgevpn@3cdf2c6d0a02:github.com/labstack/echo/v4#0",
+    "temporalio/sdk-go@f5764250e7e5:google.golang.org/grpc#2"
+  ],
+  "limits_date": "2026-12-11",
+  "git": {
+    "commit": "42cda5c6230a58a06633d44aba7e3b37257f93f8",
+    "dirty": false
+  },
+  "started_utc": "2026-12-11T16:36:32Z",
+  "model_reported": "openai/gpt-oss-120b"
+}

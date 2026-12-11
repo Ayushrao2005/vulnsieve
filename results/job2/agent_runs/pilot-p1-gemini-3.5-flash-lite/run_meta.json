@@ -1,0 +1,31 @@
+{
+  "run_id": "pilot-p1-gemini-3.5-flash-lite",
+  "split": "dev",
+  "provider": "gemini",
+  "model_requested": "gemini-3.5-flash-lite",
+  "prompt_version": "p1",
+  "prompt_sha256": "30cba908b426178ec45abcac2a21ef59af91f68f9ce5f0cfe793af73f00c04b1",
+  "session_config": {
+    "max_llm_calls": 8,
+    "max_tool_calls": 25,
+    "max_output_tokens": 4096,
+    "context_tokens": 60000
+  },
+  "max_advisories_per_session": 4,
+  "groups": "pilot",
+  "pilot_seed": 20261211,
+  "group_ids": [
+    "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/net#1",
+    "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/text#0",
+    "gorse-io/gorse@ab030fd42b0a:golang.org/x/net#1",
+    "mudler/edgevpn@3cdf2c6d0a02:github.com/quic-go/quic-go#0",
+    "temporalio/sdk-go@f5764250e7e5:go.temporal.io/api#0"
+  ],
+  "limits_date": "2026-12-11",
+  "git": {
+    "commit": "cd1bc2de0fa269bcf7a0db18b301e5b31c0cabd0",
+    "dirty": false
+  },
+  "started_utc": "2026-12-11T16:31:22Z",
+  "model_reported": "gemini-3.5-flash-lite"
+}
