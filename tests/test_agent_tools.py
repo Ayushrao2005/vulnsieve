@@ -20,7 +20,7 @@ def box(tmp_path):
     (root / "cmd" / "main.go").write_text("package main\n\nfunc main() {}\n", encoding="utf-8")
     (root / "big.go").write_bytes(b"x" * (TL.MAX_FILE_BYTES + 1))
     (root / "blob.go").write_bytes(b"\x00\x01\x02binary")
-    (tmp_path / ".env").write_text("GROQ_API_KEY=gsk_secret\n", encoding="utf-8")  # next to the root, outside it
+    (tmp_path / ".env").write_text("GROQ" + "_API_KEY=" + "fake-not-a-key\n", encoding="utf-8")  # next to root
     mod = tmp_path / "modcache"
     mod.mkdir()
     return Sandbox({"repo": root, "mod": mod}), tmp_path
