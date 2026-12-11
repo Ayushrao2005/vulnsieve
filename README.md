@@ -19,7 +19,8 @@ the agent to Python, where no such tool exists.
 |---|---|---|
 | 0 | Go vuln DB snapshot, data quality, Job 1 difficulty, split tool | done |
 | 1 | **Job 2 ground truth**: 35 real Go repos labelled by govulncheck (no LLM code); Job 2 split frozen 2026-12-11 | done, see [Phase 1](#phase-1-job-2-reachability-ground-truth) |
-| 2+ | the agent (free-tier Groq or Gemini) | not started |
+| 2 | **Job 2 scorer + non-LLM baselines** (B0-B3, no LLM code); TEST run once per method, logged | done, see [Phase 2](#phase-2-job-2-scorer-and-non-llm-baselines) |
+| 3+ | the agent (free-tier Groq or Gemini) | not started |
 
 ## Phase 0: data + evaluation design (no LLM code)
 
@@ -35,7 +36,7 @@ Phase 0 produced:
 - A time-based split tool (`vulnsieve.split`) that takes the cutoff as a parameter.
   The Job 1 split itself is **not frozen yet** (see below).
 - 44 pytest tests (parsing edge cases, symbol normalisation, difficulty matching, split, retry logic).
-  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split.
+  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split. Phase 2 adds 30 (138 in total).
 
 ## Key numbers
 
@@ -261,7 +262,8 @@ Picked with a seed (5 `called`, 5 `imported_only`). Full notes: [`reports/job2_s
   library with cgo on).
 
 The spot-check file ends with a step-by-step guide to re-check 3 pairs on GitHub at the exact commit.
-**First pass done during the build; human re-check pending.**
+**First pass done during the build. Human re-check: Pair A verified by Ayush on GitHub on 2026-12-11
+(all 5 steps matched); Pairs B and C still pending.**
 
 ### Job 2 dev/test split (FROZEN)
 
@@ -314,6 +316,169 @@ Each also comes in the two views from the results above: (a) all scoreable pairs
   from the file, but the same search today would return a slightly different list.
 - **Small spot-check.** 10 pairs give observations, not error rates.
 
+## Phase 2: Job 2 scorer and non-LLM baselines
+
+**Idea: build the scoreboard before the player.** Phase 2 adds (1) one scorer that every future method (these
+baselines now, the LLM agent later) is scored with, and (2) simple methods without any LLM that the agent
+must beat. Every number below is copied from [`reports/JOB2_BASELINES.md`](reports/JOB2_BASELINES.md), which
+`python -m vulnsieve.job2.baselines_report` generates from the saved predictions and the test-run log.
+
+### The task, stated honestly
+
+- **The questions are the alerts a dependency scanner would raise.** A pair exists only because govulncheck
+  found the vulnerable module in the repo's dependency graph. We score the 1177 scoreable pairs
+  (386 on DEV in 9 repos, 791 on TEST in 22 repos; the other 4 repos have no scoreable pair).
+- **Answer:** `called` or `not_called`. **Truth:** govulncheck's label, `called` vs (`required_only` + `imported_only`).
+- **Oracle setting.** Every method is *given* the advisory's vulnerable packages and symbols (Job 1 ground truth,
+  from the same DB snapshot govulncheck used). So these are Job 2 scores **assuming Job 1 is perfect**. Job 1's
+  own mistakes will be measured separately and will lower the real end-to-end score.
+- **No leakage.** Methods read only `datasets/job2/tasks.jsonl` (the questions + symbol lists, with every answer
+  field removed) and the code. A test fails if a task contains an answer field or if the baseline code mentions
+  the labels file or the scan folder.
+
+### The scorer
+
+`python -m vulnsieve.job2.score <predictions.jsonl> --split dev|test`. Predictions are JSONL lines with
+`repo, commit_sha, advisory_id, module, prediction ("called"/"not_called"), evidence (optional)`.
+
+- **A pair with no prediction counts as wrong** (a missed alert if the truth is `called`, a false alarm
+  otherwise). Coverage is reported too. Duplicates, unknown pairs, wrong commits and bad values are rejected.
+- **Metrics:** confusion matrix, precision, recall, F1, **F2**, the number of truly `called` pairs missed (the
+  dangerous error), and **% of alerts removed** compared with "alert everything".
+- **What F2 means, simply:** F1 treats a missed vulnerability and a false alarm as equally bad. F2 is the same kind
+  of score but cares **more about recall**: missing a real `called` vulnerability hurts the score much more than
+  raising one extra alert. We use F2 because a missed vulnerability is the worse error. (Formula:
+  F2 = 5·P·R / (4·P + R).)
+- **Views:** (a) all scoreable pairs; (b) only `imported_only` vs `called` (the hard part: "is the package
+  imported?" alone already removes every `required_only`). **Slices:** overall, golang.org/x/net + x/crypto
+  excluded (they are 71.6% of pairs), and per module with pair and repo counts (in the report).
+- **Uncertainty: bootstrap over repos.** We build 2000 "fake test sets" by drawing repos at random (with
+  replacement) and score each one. The middle 95% of those scores is the interval shown as [low, high]. We draw
+  **repos, not pairs**, because pairs from one repo are not independent. They share code and dependencies, like many
+  answers from the same student. Drawing pairs would pretend we have 791 independent tests and give intervals
+  that are too narrow. For two methods we also compute the **difference on the same drawn repos** (paired).
+
+### The baselines (no LLM)
+
+| Method | How it decides `called` | Uses types? | Reachability? |
+|---|---|---|---|
+| **B0** alert everything | always | no | no |
+| **B1** package imported | a vulnerable package is in the linux build (`go list -deps`, same safe env as Phase 1, offline) | no | no |
+| **B2** text search | a call `pkg.F(` (or `.M(` for a method) appears in non-test Go files of the build, comments and strings removed. 3 variants, below | no | no |
+| **B3** typed call-site search | the type checker resolves some call in the build to a vulnerable function or method | yes | no |
+
+**B2 variants**, chosen on DEV only, by a rule fixed before any result: highest F2 in view (b), tie → fewer missed
+`called` pairs. B2a = only the project's own packages; B2b = every package in the build that imports the vulnerable
+package (dependencies included); B2c = like B2b, but a method only counts if the file also names its type.
+
+| DEV, view (b) | F2 | Precision | Recall | Missed called |
+|---|---|---|---|---|
+| B2a (own code only) | 0.221 | 1.000 | 0.185 | 53 / 65 |
+| **B2b (whole build) — chosen** | **0.901** | 0.822 | 0.923 | 5 / 65 |
+| B2c (whole build, type named) | 0.744 | 0.839 | 0.723 | 18 / 65 |
+
+B2a shows that **most vulnerable calls are not in the project's own code**: they happen inside its dependencies
+(project → library → vulnerable function). Only B2b went to TEST.
+
+**What B3 can and cannot see.** B3 (`tools/b3callsites`, a ~200-line Go program using `golang.org/x/tools/go/packages`
+and `go/types` from the cached x/tools v0.54.0) loads the linux/no-cgo build and **only type-checks it, it never
+builds or runs it**. For every call it asks the type checker "which function is this exactly?":
+- **Sees:** `pkg.F(...)`, generic `pkg.F[T](...)`, dot imports, `x.M(...)` on a concrete type (pointer or value
+  receiver, promoted methods too), `(*T).M(x)`. A common name like `Close` only counts if `x` really has the
+  vulnerable type. Calls inside the vulnerable package itself do not count.
+- **Does not see (on purpose):** calls through an **interface** (`r.Read()` where `r` is an `io.Reader`), calls
+  through **function values** (`f := pkg.F; f()`, callbacks, func fields), and reflection.
+- **Does not check reachability.** A call inside a dependency function that the project never uses still counts.
+
+So B3 separates two questions that govulncheck answers together: **"does a call to the vulnerable function exist
+anywhere?"** (B3) and **"can the program's entry points actually reach that call?"** (a call graph: govulncheck,
+and later the agent). The gap between B3 and the labels shows how much reachability adds.
+
+### Results
+
+DEV (all methods, used only for choices and debugging), view (a) all scoreable pairs:
+
+| DEV, 386 pairs, 65 called | Precision | Recall | F1 | F2 [95% CI] | Missed called | Alerts removed |
+|---|---|---|---|---|---|---|
+| B0 alert everything | 0.168 | 1.000 | 0.288 | 0.503 [0.305, 0.611] | 0 | 0.0% |
+| B1 package imported | 0.607 | 1.000 | 0.756 | 0.886 [0.757, 0.948] | 0 | 72.3% |
+| B2a text, own code | 1.000 | 0.185 | 0.312 | 0.221 [0.078, 0.346] | 53 | 96.9% |
+| B2b text, whole build | 0.822 | 0.923 | 0.870 | 0.901 [0.806, 0.933] | 5 | 81.1% |
+| B2c text, type named | 0.839 | 0.723 | 0.777 | 0.744 [0.634, 0.833] | 18 | 85.5% |
+| B3 typed call sites | 0.829 | 0.892 | 0.859 | 0.879 [0.805, 0.919] | 7 | 81.9% |
+
+**TEST (final; each method run once, on 2026-12-11, at commit `ee97a62`, logged in `results/job2/test_runs.jsonl`):**
+
+| TEST, view (a): 791 pairs, 226 called | Precision | Recall | F1 | F2 [95% CI] | Missed called | Alerts removed |
+|---|---|---|---|---|---|---|
+| B0 alert everything | 0.286 | 1.000 | 0.444 | 0.667 [0.562, 0.741] | 0 / 226 | 0.0% |
+| B1 package imported | 0.673 | 1.000 | 0.804 | **0.911** [0.869, 0.942] | 0 / 226 | 57.5% |
+| B2b text, whole build | 0.857 | 0.903 | 0.879 | 0.893 [0.859, 0.923] | 22 / 226 | 69.9% |
+| B3 typed call sites | 0.904 | 0.872 | 0.887 | 0.878 [0.849, 0.908] | 29 / 226 | 72.4% |
+
+| TEST, view (b): 336 pairs (imported_only vs called) | Precision | Recall | F2 [95% CI] | Missed called | Alerts removed |
+|---|---|---|---|---|---|
+| B0 / B1 (same here: every pair is imported) | 0.673 | 1.000 | 0.911 [0.870, 0.942] | 0 / 226 | 0.0% |
+| B2b | 0.857 | 0.903 | 0.893 [0.862, 0.924] | 22 / 226 | 29.2% |
+| B3 | 0.904 | 0.872 | 0.878 [0.850, 0.909] | 29 / 226 | 35.1% |
+
+With golang.org/x/net and x/crypto excluded (view (a), 236 pairs, 78 called): B1 F2 0.899, B2b 0.907
+[0.839, 0.945] missing 4, B3 0.869 missing 9. Per-module tables are in the report.
+
+**What this means:**
+
+1. **"Package imported" (B1) is already a strong baseline.** It removes 57.5% of alerts on TEST and misses no
+   `called` pair. That is all the `required_only` noise. It has the best TEST F2 (0.911).
+2. **Looking for calls removes more noise, but starts missing real vulnerabilities.** B2b removes 69.9% and B3
+   72.4% of alerts, but they miss 22 and 29 of 226 truly `called` pairs. Paired over the same repos, both have a
+   lower F2 than B1, but the 95% intervals of the difference include 0 (B2b − B1: −0.018 [−0.062, +0.033];
+   B3 − B1: −0.033 [−0.075, +0.019]). So on F2 we **cannot say** they beat B1, or that B1 beats them. The extra
+   misses are clear, though (B2b +22 [+10, +36], B3 +29 [+14, +47]).
+3. **B3 is more precise, B2b finds more.** B3 has fewer false alarms (precision 0.904 vs 0.857) but misses 7 more
+   `called` pairs than B2b (+7 [+2, +13]). B2b's loose `.M(` matching sometimes "finds" interface calls that the
+   type checker refuses to resolve, and govulncheck counts some of those as real.
+4. **Why they fail (DEV error analysis, [`reports/job2_b2_errors.md`](reports/job2_b2_errors.md)):** 12 of B2b's 13
+   DEV false alarms are **real calls** (B3 confirms them) inside dependency code that the project never reaches.
+   That's the missing reachability, not common names like `Close`. All 5 misses go through an **interface or a
+   function value** (`net/http` → http2's `RoundTripper`, `net.Listener.Accept`, `error.Error`), which neither
+   text search nor B3 follows.
+5. **The bar for the agent:** to be useful, it must keep B1's near-zero misses while removing much more than
+   57.5% of alerts. That means following callers back to entry points (B2b/B3's false alarms) and following
+   interfaces and function values (their misses).
+
+**Cost (measured, Windows laptop, no network):** `go list -deps` median 1.8 s per TEST repo (max 25.7 s). B3:
+median 6.5 s, max 69.0 s (argocd-autopilot), total 259 s for 22 TEST repos; peak RAM median 773 MB, max 2.4 GB;
+0 package load errors. Text search takes seconds. The whole phase runs in about 10 minutes. (The DEV B3
+timings in the report come from a second run with a warm Go build cache.)
+
+### Dev/test discipline (how we can show we did not tune on test)
+
+- Every variant choice and every bug fix happened on DEV. TEST was run **once per method**, from a clean git tree:
+  `baselines test --final` refuses to run with uncommitted changes, refuses a B2 variant other than the
+  one recorded in `results/job2/b2_choice.json`, and refuses a second run of a method unless a reason is given (and
+  logged). Each run is logged with its UTC time, git commit and the sha256 of its predictions file. The report
+  refuses a predictions file whose hash does not match the log.
+- Git history order: code + DEV predictions (`f39cf09`) → B2 choice (`ee97a62`) → TEST run at `ee97a62`.
+- **One bug was found and fixed on DEV before the choice:** B3 first skipped a calling package if it was the
+  vulnerable package of *any* advisory in the repo (e.g. grpc's `internal/transport` calling x/net/http2). The rule
+  is to skip only the target's *own* package. A fixture test now covers this.
+
+### Phase 2 limitations
+
+- **The truth is govulncheck, not runtime reality.** Its `called` label can be a false positive (spot-check: 1 likely
+  and 1 unclear out of 5 `called` pairs), so some "false alarms" of B2b/B3 may be correct and precision is a
+  pessimistic estimate. Its `imported_only` label can be wrong too (reflection, unusual dispatch).
+- **Oracle symbols.** Scores assume Job 1 is solved perfectly.
+- **Small and concentrated.** 22 TEST repos; x/net + x/crypto are 70% of TEST pairs (555 of 791). Intervals are wide,
+  and per-module numbers with few repos are anecdotes. DEV has only 9 repos with pairs (65 `called`), so the B2
+  choice itself is noisy.
+- **Linux/amd64, `CGO_ENABLED=0`, non-test files, root module only**, the same as the Phase 1 labels. B1/B2/B3 look
+  at exactly the build govulncheck analysed, so they share its blind spots.
+- **B2 evidence names one symbol per line.** When a line matches two vulnerable symbols (e.g. `idna.ToASCII` and
+  the method `Profile.ToASCII`), the evidence names the first in the list. Predictions are not affected.
+- **F2 is our choice.** It weighs missed vulnerabilities more. Under F1, B2b and B3 would rank above B1 on TEST
+  (0.879 and 0.887 vs 0.804). Both are reported for every method.
+
 ## How to run
 
 Windows / Python 3.11:
@@ -335,6 +500,14 @@ python -m vulnsieve.job2.run             # select + clone + scan; resumable -> d
 python -m vulnsieve.job2.report          # -> reports/JOB2_REPORT.md, reports/job2.json
 python -m vulnsieve.job2.spotcheck       # seeded sample -> reports/job2_spotcheck_sample.md
 # (already done, do not re-run: python -m vulnsieve.job2.split --freeze  -> splits/job2_*)
+
+# Phase 2 (no network: uses the Phase 1 clones + Go module cache; about 10 min in total)
+python -m vulnsieve.job2.tasks             # questions without answers -> datasets/job2/tasks.jsonl
+python -m vulnsieve.job2.baselines dev     # all methods on DEV -> results/job2/predictions/dev/
+python -m vulnsieve.job2.baselines choose  # B2 variant by the fixed DEV rule -> results/job2/b2_choice.json
+# (already done, do not re-run: python -m vulnsieve.job2.baselines test --final --method B0 --method B1 --method B2b --method B3)
+python -m vulnsieve.job2.baselines_report  # -> reports/JOB2_BASELINES.md, reports/job2_baselines.json
+python -m vulnsieve.job2.score results/job2/predictions/dev/B1.jsonl --split dev   # score any predictions file
 pytest
 ```
 
@@ -349,11 +522,14 @@ The zip is treated as untrusted. Members are read in memory and only `ID/GO-*.js
 ```
 src/vulnsieve/        http.py download.py parse.py difficulty.py split.py report.py
 src/vulnsieve/job2/   env.py vulndb_local.py selection.py scan.py labels.py run.py report.py split.py spotcheck.py
+                      tasks.py score.py gotext.py baselines.py baselines_report.py   (Phase 2)
+tools/b3callsites/   the B3 Go program (go/packages + go/types), ~200 lines
 tests/                pytest tests; fixtures in tests/fixtures/ (Phase 1: trimmed REAL govulncheck output)
-datasets/job2/        candidates.json, repos.jsonl, pairs.jsonl, run_summary.json (committed)
-reports/              generated reports + hand-written job2_spotcheck.md (committed)
+datasets/job2/        candidates.json, repos.jsonl, pairs.jsonl, run_summary.json, tasks.jsonl (committed)
+results/job2/        predictions/{dev,test}/*.jsonl, b2_choice.json, test_runs.jsonl (committed)
+reports/              generated reports + hand-written job2_spotcheck.md, job2_b2_errors.md (committed)
 splits/               Job 2 split (frozen 2026-12-11); Job 1 split comes in Phase 3
-data/                 gitignored: raw/, processed/, vulndb/, tools/, job2/ (clones, Go caches, raw scans)
+data/                 gitignored: raw/, processed/, vulndb/, tools/, job2/ (clones, Go caches, raw scans, golist/ and b3/ caches)
 ```
 
 ## Phase 0 limitations (honest list)
@@ -388,5 +564,6 @@ VulnSieve does not redistribute the raw database (`data/` is gitignored). The co
 contain only counts, advisory IDs and symbol labels derived from it.
 
 Phase 1 uses **govulncheck** (`golang.org/x/vuln`, BSD-3-Clause, by the Go team) as the labelling tool.
+Phase 2's B3 uses **golang.org/x/tools** (BSD-3-Clause, by the Go team).
 The Job 2 dataset references public GitHub repositories by name, tag and commit SHA. It stores labels and
 call traces (function names, file paths and line numbers), not the projects' source code.

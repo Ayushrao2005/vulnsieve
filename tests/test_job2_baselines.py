@@ -198,3 +198,15 @@ def test_b3_tool_on_fixture_module():
     assert hits["Parse"]["line"] == 11 and hits["Parse"]["caller_pkg"] == "example.com/b3mod/app"
     assert hits["Reader.Read"]["n_sites"] == 1  # the io.Reader interface call is not resolved
     assert "Reader.Close" not in hits
+
+
+def test_error_tags_use_the_task_symbol_list():
+    from vulnsieve.job2.baselines_report import fp_tags, matched_symbol
+    task = {"vulnerable": [{"package": "gopkg.in/yaml.v2", "symbols": ["Unmarshal", "Decoder.Decode"]}]}
+    ev_fn = "modcache/x@v1/a.go:3 gopkg.in/yaml.v2.Unmarshal: yaml.Unmarshal(b, &v)"
+    ev_m = "src/b.go:9 gopkg.in/yaml.v2.Decoder.Decode: d.Decode(&v)"
+    assert matched_symbol(ev_fn, task) == "Unmarshal"  # the dot in "yaml.v2" is not a method
+    assert matched_symbol(ev_m, task) == "Decoder.Decode"
+    assert fp_tags(ev_fn, "called", task)[:2] == ["function-call match", "in dependency code"]
+    assert fp_tags(ev_m, "not_called", task)[:2] == ["method-name match (receiver type unknown)",
+                                                    "in the repo's own code"]

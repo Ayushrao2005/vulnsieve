@@ -20,6 +20,7 @@ from typing import Any
 
 from vulnsieve import PROJECT_ROOT, REPORTS_DIR
 from vulnsieve.job2 import DATASET_DIR
+from vulnsieve.job2.tasks import read_tasks
 from vulnsieve.job2.baselines import B2_CHOICE, B2_RULE, B2_VARIANTS, METHODS, PRED_DIR, read_test_log
 from vulnsieve.job2.score import (
     BIG_MODULES,
@@ -114,15 +115,28 @@ def paired_table(pairs: list[tuple[str, str, dict[str, Any]]]) -> list[str]:
 _EV = re.compile(r"^(?P<path>\S+):(?P<line>\d+) (?P<sym>\S+?):? (?P<text>.*)$")
 
 
-def fp_tags(evidence: str, b3_pred: str | None) -> list[str]:
+def matched_symbol(evidence: str, task: dict[str, Any] | None) -> str | None:
+    """The vulnerable symbol named in B2 evidence ("path:line pkg.Sym: text"), looked up in the task's list."""
+    m = _EV.match(evidence or "")
+    if not m or not task:
+        return None
+    full = m.group("sym").rstrip(":")
+    for v in task["vulnerable"]:
+        if full.startswith(v["package"] + ".") and full[len(v["package"]) + 1:] in v["symbols"]:
+            return full[len(v["package"]) + 1:]
+    return None
+
+
+def fp_tags(evidence: str, b3_pred: str | None, task: dict[str, Any] | None = None) -> list[str]:
     tags = []
     m = _EV.match(evidence or "")
+    sym = matched_symbol(evidence, task)
+    if sym:
+        tags.append("method-name match (receiver type unknown)" if "." in sym else "function-call match")
     if m:
-        sym = m.group("sym").rstrip(":").rsplit("/", 1)[-1]  # e.g. idna.Profile.ToASCII
-        tags.append("method-name match" if sym.count(".") >= 2 else "function-call match")
         tags.append("in dependency code" if m.group("path").startswith("modcache/") else "in the repo's own code")
-    tags.append("B3 also finds a typed call (call exists; govulncheck: not reachable)" if b3_pred == "called"
-                else "B3 finds no typed call (text matched something else)")
+    tags.append("B3 finds a typed call somewhere in the build (a call exists; govulncheck: not reachable)"
+                if b3_pred == "called" else "B3 finds no typed call (the text matched something else)")
     return tags
 
 
@@ -143,12 +157,13 @@ def short_trace(trace: list[dict[str, Any]], n: int = 4) -> str:
 def error_sample(rows: list[dict[str, Any]], b3_rows: list[dict[str, Any]] | None,
                  pairs_by_key: dict[tuple, dict[str, Any]]) -> dict[str, Any]:
     b3 = {r["key"]: r["pred"] for r in b3_rows} if b3_rows else {}
+    tasks = {(t["repo"], t["commit_sha"], t["advisory_id"], t["module"]): t for t in read_tasks()}
     fps = sorted((r for r in rows if not r["truth"] and r["pred"] == "called"), key=lambda r: r["key"])
     fns = sorted((r for r in rows if r["truth"] and r["pred"] != "called"), key=lambda r: r["key"])
     rng = random.Random(ERR_SEED)
     s_fp = sorted(rng.sample(fps, min(N_ERR_SAMPLE, len(fps))), key=lambda r: r["key"])
     s_fn = sorted(rng.sample(fns, min(N_ERR_SAMPLE, len(fns))), key=lambda r: r["key"])
-    all_fp_tags = Counter(t for r in fps for t in fp_tags(r["evidence"], b3.get(r["key"])))
+    all_fp_tags = Counter(t for r in fps for t in fp_tags(r["evidence"], b3.get(r["key"]), tasks.get(r["key"])))
     all_fn_tags = Counter(t for r in fns for t in fn_tags(b3.get(r["key"])))
 
     def item(r, kind):
@@ -156,7 +171,8 @@ def error_sample(rows: list[dict[str, Any]], b3_rows: list[dict[str, Any]] | Non
         tr = p["traces"][0] if p.get("traces") else []
         return {"repo": r["repo"], "advisory_id": r["key"][2], "module": r["module"], "label": r["label"],
                 "evidence": r["evidence"], "b3": b3.get(r["key"]),
-                "tags": fp_tags(r["evidence"], b3.get(r["key"])) if kind == "fp" else fn_tags(b3.get(r["key"])),
+                "tags": (fp_tags(r["evidence"], b3.get(r["key"]), tasks.get(r["key"])) if kind == "fp"
+                         else fn_tags(b3.get(r["key"]))),
                 "govulncheck_trace": short_trace(tr) if tr else None}
     return {"n_fp": len(fps), "n_fn": len(fns), "fp_tag_counts": dict(all_fp_tags), "fn_tag_counts": dict(all_fn_tags),
             "fp_sample": [item(r, "fp") for r in s_fp], "fn_sample": [item(r, "fn") for r in s_fn]}
