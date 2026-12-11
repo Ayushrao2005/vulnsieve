@@ -1,0 +1,190 @@
+"""Run the agent on DEV sessions (Phase 3 is DEV only: this runner refuses --split test).
+
+    python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups pilot --dry-run   # no LLM call
+    python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups pilot
+    python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups all --run-id <id>    # resumes
+
+Outputs:
+    results/job2/agent_runs/<run_id>/run_meta.json      model, prompt version + sha256, caps, git commit, selection
+    results/job2/agent_runs/<run_id>/sessions.jsonl     one line per finished session: decisions, calls, tokens,
+                                                        latency, fallback causes (no prompts, no code)
+    results/job2/agent_runs/<run_id>/calls.jsonl        one line per LLM call (no prompts, no keys)
+    data/job2/agent_runs/<run_id>/transcripts/          full transcripts for error analysis (gitignored)
+    data/job2/agent_runs/<run_id>/salt                  random salt for the untrusted-block nonces (gitignored)
+
+Resume: sessions already in sessions.jsonl are skipped; the LLM cache makes replays free.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import secrets
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from vulnsieve import PROJECT_ROOT
+from vulnsieve.agent import prompt as PR
+from vulnsieve.agent.agent import RUN_STOPPERS, SessionConfig, run_session
+from vulnsieve.agent.limits import LIMITS_DATE, limits_for
+from vulnsieve.agent.llm import make_metered
+from vulnsieve.agent.packet import build_packet, render_packet
+from vulnsieve.agent.tasks import MAX_ADVISORIES_PER_SESSION, view_b_groups
+from vulnsieve.job2 import DATA_JOB2
+
+RESULTS_DIR = PROJECT_ROOT / "results" / "job2" / "agent_runs"
+DATA_RUNS = DATA_JOB2 / "agent_runs"
+CACHE_DIR = DATA_JOB2 / "llm_cache"
+BUDGET_FILE = DATA_JOB2 / "llm_budget.json"
+PILOT_SEED = 20261211
+PILOT_N = 5
+PROVIDER = {"gemini-3.5-flash-lite": "gemini", "openai/gpt-oss-120b": "groq"}
+# Per-model session settings. Groq free tier: 8K tokens per minute, and one request may not exceed it.
+CONFIGS = {
+    "gemini": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=4096, context_tokens=60_000),
+    "groq": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=1536, context_tokens=5_500),
+}
+
+
+def select_groups(groups: list[dict[str, Any]], which: str) -> list[dict[str, Any]]:
+    groups = sorted(groups, key=lambda g: g["group_id"])
+    if which == "all":
+        return groups
+    if which == "pilot":
+        picked = random.Random(PILOT_SEED).sample(groups, PILOT_N)
+        return sorted(picked, key=lambda g: g["group_id"])
+    raise ValueError(f"unknown group selection {which!r}")
+
+
+def safe_name(s: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", s)[:150]
+
+
+def git_state() -> dict[str, Any]:
+    def g(*a):
+        return subprocess.run(["git", *a], cwd=PROJECT_ROOT, capture_output=True, text=True).stdout.strip()
+    return {"commit": g("rev-parse", "HEAD"), "dirty": bool(g("status", "--porcelain", "--untracked-files=no"))}
+
+
+def done_sessions(path: Path) -> set[str]:
+    if not path.exists():
+        return set()
+    return {json.loads(ln)["group_id"] for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()}
+
+
+def load_salt(path: Path) -> str:
+    if path.exists():
+        return path.read_text(encoding="utf-8").strip()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    s = secrets.token_hex(16)
+    path.write_text(s, encoding="utf-8")
+    return s
+
+
+def dry_run(groups: list[dict[str, Any]], model: str) -> dict[str, Any]:
+    """Packet sizes for the selected sessions, without any LLM call."""
+    from vulnsieve.agent.tools import toolbox_for_repo
+
+    tbs: dict[tuple[str, str], Any] = {}
+    rows = []
+    for g in groups:
+        k = (g["repo"], g["commit_sha"])
+        if k not in tbs:
+            tbs[k] = toolbox_for_repo(*k)
+        ps = build_packet(tbs[k].index, g, tbs[k].dispatching_iface_calls)
+        text = render_packet(ps)
+        rows.append({"group_id": g["group_id"], "n_advisories": len(g["tasks"]),
+                     "advisories": [t["advisory_id"] for t in g["tasks"]],
+                     "items": [p.n_items_total for p in ps], "packet_tokens_est": len(text) // 4})
+    return {"model": model, "sessions": rows}
+
+
+def run(model: str, which: str, run_id: str | None, client: Any | None = None, groups: list[dict] | None = None,
+        toolbox_factory=None, results_dir: Path = RESULTS_DIR, data_dir: Path = DATA_RUNS,
+        cache_dir: Path = CACHE_DIR, budget_file: Path = BUDGET_FILE) -> dict[str, Any]:
+    provider = PROVIDER[model]
+    cfg = CONFIGS[provider]
+    limits_for(provider, model)  # refuse models without recorded limits
+    groups = select_groups(groups if groups is not None else view_b_groups("dev"), which)
+    run_id = run_id or f"{datetime.now(timezone.utc):%Y%m%d}-{PR.PROMPT_VERSION}-{safe_name(model)}-{which}"
+    rdir, ddir = results_dir / run_id, data_dir / run_id
+    rdir.mkdir(parents=True, exist_ok=True)
+    (ddir / "transcripts").mkdir(parents=True, exist_ok=True)
+    meta_path = rdir / "run_meta.json"
+    meta = {"run_id": run_id, "split": "dev", "provider": provider, "model_requested": model,
+            "prompt_version": PR.PROMPT_VERSION, "prompt_sha256": PR.prompt_sha256(), "session_config": cfg.__dict__,
+            "max_advisories_per_session": MAX_ADVISORIES_PER_SESSION, "groups": which,
+            "pilot_seed": PILOT_SEED if which == "pilot" else None, "group_ids": [g["group_id"] for g in groups],
+            "limits_date": LIMITS_DATE, "git": git_state(),
+            "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if meta_path.exists():
+        old = json.loads(meta_path.read_text(encoding="utf-8"))
+        for k in ("model_requested", "prompt_sha256", "group_ids", "session_config"):
+            if old.get(k) != meta[k]:
+                raise SystemExit(f"run {run_id} exists with a different {k}; use a new --run-id")
+        meta = {**old, "resumed_utc": meta["started_utc"], "git_at_resume": meta["git"]}
+    meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    llm = make_metered(provider, model, rdir, cache_dir, budget_file, client=client)
+    llm.expected_version = meta.get("model_reported")
+    salt = load_salt(ddir / "salt")
+    sessions_path = rdir / "sessions.jsonl"
+    done = done_sessions(sessions_path)
+    if toolbox_factory is None:
+        from vulnsieve.agent.tools import toolbox_for_repo as toolbox_factory
+    tbs: dict[tuple[str, str], Any] = {}
+    status = "complete"
+    for g in groups:
+        if g["group_id"] in done:
+            continue
+        k = (g["repo"], g["commit_sha"])
+        if k not in tbs:
+            tbs[k] = toolbox_factory(*k)
+        try:
+            res = run_session(g, tbs[k], llm, cfg, salt)
+        except RUN_STOPPERS as e:
+            status = f"stopped: {type(e).__name__}: {e}"
+            break
+        if llm.expected_version and not meta.get("model_reported"):
+            meta["model_reported"] = llm.expected_version
+            meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
+        tasks = {t["advisory_id"]: t for t in g["tasks"]}
+        summary = res.summary()
+        for d in summary["decisions"]:
+            t = tasks[d["advisory_id"]]
+            d.update(repo=t["repo"], commit_sha=t["commit_sha"], module=t["module"])
+        with sessions_path.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(summary) + "\n")
+        (ddir / "transcripts" / f"{safe_name(g['group_id'])}.json").write_text(
+            json.dumps(res.transcript, indent=1), encoding="utf-8")
+    remaining = len(groups) - len(done_sessions(sessions_path))
+    return {"run_id": run_id, "status": status if remaining or status != "complete" else "complete",
+            "remaining_sessions": remaining, "live_calls": llm.calls_live, "cached_calls": llm.calls_cached}
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--model", required=True, choices=sorted(PROVIDER))
+    p.add_argument("--groups", default="pilot", choices=["pilot", "all"])
+    p.add_argument("--split", default="dev", choices=["dev", "test"])
+    p.add_argument("--run-id")
+    p.add_argument("--dry-run", action="store_true", help="show the sessions and packet sizes; no LLM call")
+    args = p.parse_args(argv)
+    if args.split != "dev":
+        print("Phase 3 is DEV only: the agent is never run on TEST in this phase.", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        print(json.dumps(dry_run(select_groups(view_b_groups("dev"), args.groups), args.model), indent=1))
+        return 0
+    out = run(args.model, args.groups, args.run_id)
+    print(json.dumps(out, indent=2))
+    return 0 if out["status"] == "complete" else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
