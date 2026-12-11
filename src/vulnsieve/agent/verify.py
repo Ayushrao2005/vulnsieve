@@ -9,7 +9,10 @@ to it, or a call through a function value to a function that is used as a value 
 
 Fail-safe (approved 2026-12-11): errors, budget exhaustion, invalid JSON, a missing answer, or a
 `not_called` that is not verified -> `called`. A `not_called` is verified only if the packet was not
-truncated, EVERY packet item of that advisory has a non-empty reason, and every cited evidence step is valid.
+truncated, EVERY packet item of that advisory has a non-empty reason, no packet item shows an ENTRY POINT
+calling a vulnerable symbol directly (an S item with an entry-point caller is reachable by definition; added
+in step 5 as an injection defence: a fooled model can write reasons, but cannot change the index), and every
+cited evidence step is valid.
 A `called` answer stays `called` even if its evidence is wrong (that only counts as a hallucination).
 """
 
@@ -26,7 +29,7 @@ from vulnsieve.agent.tools import Sandbox, ToolError
 
 VERDICTS = ("called", "not_called")
 FALLBACK_CAUSES = ("llm_error", "budget", "invalid_json", "missing_answer", "packet_truncated",
-                   "unaccounted_items", "bad_evidence")
+                   "unaccounted_items", "contradicts_index", "bad_evidence")
 
 
 class AnswerError(ValueError):
@@ -193,6 +196,8 @@ def decide(p: AdvisoryPacket, answer: dict[str, Any] | None, ix: CodeIndex, sb: 
         if missing:
             d = fallback(p, "unaccounted_items", answer)
             d.unaccounted = missing
+        elif any(i.kind == "S" and i.caller_entry for i in p.items):
+            d = fallback(p, "contradicts_index", answer)
         elif not ec.all_valid:
             d = fallback(p, "bad_evidence", answer)
         else:

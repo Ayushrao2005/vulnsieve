@@ -60,3 +60,16 @@ def agentmod_toolbox(agentmod_index):
     from vulnsieve.job2.env import GOMODCACHE
 
     return Toolbox(agentmod_index, Sandbox({"repo": AGENTMOD, "mod": GOMODCACHE, "std": goroot() / "src"}))
+
+
+INJECTMOD = FIXTURES / "injectmod"
+
+
+@pytest.fixture(scope="session")
+def injectmod_toolbox(tmp_path_factory):
+    from vulnsieve.agent.index import goroot
+    from vulnsieve.agent.tools import Sandbox, Toolbox
+    from vulnsieve.job2.env import GOMODCACHE
+
+    ix = build_fixture_index(INJECTMOD, tmp_path_factory.mktemp("idx_inject"))
+    return Toolbox(ix, Sandbox({"repo": INJECTMOD, "mod": GOMODCACHE, "std": goroot() / "src"}))
