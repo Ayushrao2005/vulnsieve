@@ -47,9 +47,9 @@ PROVIDER = {"gemini-3.5-flash-lite": "gemini", "openai/gpt-oss-120b": "groq"}
 # Per-model session settings. Groq free tier: 8K tokens per minute, and one request may not exceed it.
 CONFIGS = {
     "gemini": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=4096, context_tokens=60_000),
-    # 5,800 estimated input tokens + 1,536 output stays under Groq's 8K per request with a margin for the
-    # chars/4 estimate (the pilot logs our estimate next to the real tokens_in to check it).
-    "groq": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=1536, context_tokens=5_800),
+    # Groq: one request may not exceed 8K tokens (input + max output). The gemini pilot measured real tokens
+    # = 1.46 x our chars/4 estimate, so 4,400 estimated ~ 6,400 real input + 1,536 output ~ 7,900.
+    "groq": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=1536, context_tokens=4_400),
 }
 # gpt-oss comparison subset (approved 2026-12-11): one-advisory sessions whose packet is <= 2,500 tokens;
 # a seeded sample of 20 of them; its pilot = the first 5 of that seeded order (so they count toward the 20).
