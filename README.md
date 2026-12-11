@@ -20,7 +20,7 @@ the agent to Python, where no such tool exists.
 | 0 | Go vuln DB snapshot, data quality, Job 1 difficulty, split tool | done |
 | 1 | **Job 2 ground truth**: 35 real Go repos labelled by govulncheck (no LLM code); Job 2 split frozen 2026-12-11 | done, see [Phase 1](#phase-1-job-2-reachability-ground-truth) |
 | 2 | **Job 2 scorer + non-LLM baselines** (B0-B3, no LLM code); TEST run once per method, logged | done, see [Phase 2](#phase-2-job-2-scorer-and-non-llm-baselines) |
-| 3+ | the agent (free-tier Groq or Gemini) | not started |
+| 3 | **Job 2 LLM agent**, DEV only. Done so far: Job 1 split frozen 2026-12-11 (before any LLM call), key setup + smoke test | in progress, see [Job 1 split](#job-1-evaluation-split-frozen) |
 
 ## Phase 0: data + evaluation design (no LLM code)
 
@@ -34,9 +34,9 @@ Phase 0 produced:
 - A data-quality report and a Job 1 difficulty analysis: [`reports/REPORT.md`](reports/REPORT.md)
   (raw numbers in `reports/data_quality.json` and `reports/difficulty.json`).
 - A time-based split tool (`vulnsieve.split`) that takes the cutoff as a parameter.
-  The Job 1 split itself is **not frozen yet** (see below).
+  The Job 1 split was frozen at the start of Phase 3 (see below).
 - 44 pytest tests (parsing edge cases, symbol normalisation, difficulty matching, split, retry logic).
-  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split. Phase 2 adds 30 (138 in total).
+  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split. Phase 2 adds 30 (138 in total). Phase 3 so far adds 19 (157 in total), including guards for the frozen Job 1 split.
 
 ## Key numbers
 
@@ -84,29 +84,45 @@ the text. The agent will usually need the fix commit or the source code to find 
 IDs were published in 2024 (e.g. `GO-2022-0449`, published 2024-08-21). So `published` is the
 date the entry entered this database, which is not always the date the bug became public.
 
-## Job 1 evaluation split plan (not frozen yet)
+## Job 1 evaluation split (FROZEN)
 
-- **Test set** = Job 1 eligible advisories published on or after a cutoff date. The cutoff must
-  be after the training cutoff of the LLMs we use (free-tier Groq or Gemini, chosen in Phase 3),
-  so the model cannot have memorised the answers.
-- **Dev set** = 60 advisories for prompt tuning, never overlapping the test set. We never tune on the test set.
-- **We will freeze the final split at the start of Phase 3, before any LLM call**, using
-  `python -m vulnsieve.split --cutoff YYYY-MM-DD` (see [`splits/README.md`](splits/README.md)).
+**Frozen on 2026-12-11, at the start of Phase 3, before any LLM call.** Details and files: [`splits/README.md`](splits/README.md).
 
-Candidate cutoffs (Job 1 eligible counts, from the report):
+```
+python -m vulnsieve.split --cutoff 2026-04-01 --dev-source after --alias-dates splits/job1_ghsa_dates.json
+```
 
-| Cutoff | Test pool (on/after) | Dev pool (before) | Dev pool, last 365 days | After-pool >= 210? |
-|---|---|---|---|---|
-| 2024-07-01 | 489 | 488 | 152 | yes |
-| 2025-01-01 | 435 | 542 | 145 | yes |
-| 2025-07-01 | 392 | 585 | 97 | yes |
-| 2026-01-01 | 350 | 627 | 85 | yes |
-| 2026-04-01 | 304 | 673 | 109 | yes |
+- **Test** = 237 Job 1 eligible advisories with effective date on/after **2026-04-01**. **Dev** = 60 advisories, also
+  from after the cutoff (seed 42), never overlapping the test set. We never tune on the test set.
+- **Alias-date rule (handles the Phase 0 "alias-date leak").** A vulnerability can be public as a GitHub advisory
+  (GHSA), and so be in a model's training data, before the Go database publishes it. So the effective date is the
+  **earliest of the Go `published` date and every GHSA alias's publish date** (fetched once with
+  `python -m vulnsieve.alias_dates`, no LLM, saved in `splits/job1_ghsa_dates.json`). The leak is real: at a 2026-07-01
+  cutoff, **68 of 234 advisories (29%)** were already public as a GHSA before the cutoff. At 2026-04-01 the rule moves
+  **7** advisories (304 → 297). Without the rule, those would have leaked into the test set. CVE dates are not checked
+  (we have no offline source for them); 7 of 308 GHSA IDs are not in GitHub's global database and keep their Go date.
 
-**Caution about the dev set:** by default the dev set comes from *before* the cutoff. The model
-may have seen those advisories in training, so **dev scores may be optimistic**. For every
-candidate cutoff the after-cutoff pool has at least 210 advisories (150 test + 60 dev). So we
-*can* take the dev set from after the cutoff instead (`--dev-source after`) and still keep at least 150 test advisories.
+**Model knowledge cutoffs (official pages, checked 2026-12-11):**
+
+| Model (free tier) | Knowledge cutoff | Source |
+|---|---|---|
+| openai/gpt-oss-120b, gpt-oss-20b (Groq) | June 2024 | [gpt-oss paper §2.4](https://arxiv.org/html/2508.10925) |
+| Llama 3.3 70B / 3.1 8B (not on our Groq free tier) | December 2023 | [Meta model cards](https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/MODEL_CARD.md) |
+| qwen/qwen3.8-27b (Groq) | not published | [HF card](https://huggingface.co/Qwen/Qwen3.8-27B) |
+| gemini-3.5-flash-lite, 3.1-flash-lite, 3.6/3.8-flash, 4-hydrogen | **not published** | [Gemini model pages](https://aistudio.google.com/docs/models) |
+
+**Why cutoff 2026-04-01 with dev from after (decided from pool sizes only, never from any model score).**
+Options measured with the alias rule: 2026-07-01 with dev from after gives only 106 test (below our 150 minimum);
+2026-07-01 with dev from before gives 166 test; **2026-04-01 with dev from after gives 237 test**.
+Our Job 1 main model is gpt-oss-120b (cutoff June 2024), and both options are about 2 years after it, so the later
+cutoff adds no safety for our model. 2026-04-01 gives a larger test set and a dev set from after the cutoff, so prompt
+tuning on dev is memorisation-safe for gpt-oss as well.
+
+> **Warning: Gemini publishes no knowledge cutoffs**, so no cutoff can prove that a Gemini model never saw these
+> advisories. **Only gpt-oss Job 1 scores are memorisation-safe.** Any Gemini Job 1 score carries this warning.
+
+`tests/test_job1_split_frozen.py` guards the freeze (no overlap, sizes, every ID's effective date >= cutoff, rebuild
+from seed + the committed GHSA file, GHSA file and DB snapshot sha256 unchanged).
 
 ## Phase 1: Job 2 reachability ground truth
 
@@ -501,6 +517,12 @@ python -m vulnsieve.job2.report          # -> reports/JOB2_REPORT.md, reports/jo
 python -m vulnsieve.job2.spotcheck       # seeded sample -> reports/job2_spotcheck_sample.md
 # (already done, do not re-run: python -m vulnsieve.job2.split --freeze  -> splits/job2_*)
 
+# Phase 3 (Job 1 split, frozen 2026-12-11; do not re-run, both commands refuse to overwrite)
+# python -m vulnsieve.alias_dates --cutoff 2025-01-01   # GHSA publish dates via `gh` -> splits/job1_ghsa_dates.json
+# python -m vulnsieve.split --cutoff 2026-04-01 --dev-source after --alias-dates splits/job1_ghsa_dates.json
+# LLM keys: copy .env.example to .env and type your keys there (never commit .env), then:
+python -m vulnsieve.llm.smoke   # one tiny call per provider; prints provider, reported model version, OK/FAIL
+
 # Phase 2 (no network: uses the Phase 1 clones + Go module cache; about 10 min in total)
 python -m vulnsieve.job2.tasks             # questions without answers -> datasets/job2/tasks.jsonl
 python -m vulnsieve.job2.baselines dev     # all methods on DEV -> results/job2/predictions/dev/
@@ -520,7 +542,8 @@ The zip is treated as untrusted. Members are read in memory and only `ID/GO-*.js
 ## Project layout
 
 ```
-src/vulnsieve/        http.py download.py parse.py difficulty.py split.py report.py
+src/vulnsieve/        http.py download.py parse.py difficulty.py split.py report.py alias_dates.py (Phase 3)
+src/vulnsieve/llm/    smoke.py (Phase 3: key check)
 src/vulnsieve/job2/   env.py vulndb_local.py selection.py scan.py labels.py run.py report.py split.py spotcheck.py
                       tasks.py score.py gotext.py baselines.py baselines_report.py   (Phase 2)
 tools/b3callsites/   the B3 Go program (go/packages + go/types), ~200 lines
@@ -528,7 +551,7 @@ tests/                pytest tests; fixtures in tests/fixtures/ (Phase 1: trimme
 datasets/job2/        candidates.json, repos.jsonl, pairs.jsonl, run_summary.json, tasks.jsonl (committed)
 results/job2/        predictions/{dev,test}/*.jsonl, b2_choice.json, test_runs.jsonl (committed)
 reports/              generated reports + hand-written job2_spotcheck.md, job2_b2_errors.md (committed)
-splits/               Job 2 split (frozen 2026-12-11); Job 1 split comes in Phase 3
+splits/               Job 2 split (frozen 2026-12-11); Job 1 split + GHSA dates (frozen 2026-12-11)
 data/                 gitignored: raw/, processed/, vulndb/, tools/, job2/ (clones, Go caches, raw scans, golist/ and b3/ caches)
 ```
 
@@ -547,10 +570,9 @@ data/                 gitignored: raw/, processed/, vulndb/, tools/, job2/ (clon
   advisories with very many symbols.
 - **Dates:** `published` is when the entry entered the Go DB. Back-filled entries (744) make
   "published" later than disclosure for some advisories.
-- **Alias-date leak (not handled yet):** a CVE/GHSA may have been public, and possibly in an LLM's
-  training data, before its Go entry was published. A post-cutoff `published` date does not fully
-  guarantee the model never saw the vulnerability. We will handle this in Phase 3, for example by using
-  the earliest date across aliases.
+- **Alias-date leak (handled for GHSA in Phase 3):** a CVE/GHSA may have been public, and possibly in an LLM's
+  training data, before its Go entry was published. The frozen Job 1 split uses the earliest of the Go and GHSA
+  dates (see [Job 1 split](#job-1-evaluation-split-frozen)). CVE publish dates are still not checked.
 - **One snapshot.** The DB changes over time, and entries are modified, added and withdrawn. Numbers are
   tied to the snapshot above. 2026 is a partial year (up to Dec 4).
 - **Test fixtures are synthetic** (hand-written in the real format), not copies of real advisories.

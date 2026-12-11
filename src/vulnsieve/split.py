@@ -8,23 +8,35 @@ Pools (Job-1-eligible advisories only: reviewed, not withdrawn, all packages hav
     test pool  = published ON or AFTER the cutoff  -> what the model cannot have memorised
     dev  pool  = published BEFORE the cutoff       -> for prompt tuning (may be memorised!)
 
-Usage (writes files only when you ask it to):
-    python -m vulnsieve.split --cutoff 2026-01-01 --out-dir splits
-    python -m vulnsieve.split --cutoff 2025-07-01 --dev-source after
+Alias-date rule (optional, used for the Phase 3 freeze): with --alias-dates, an advisory's date is
+the EARLIEST of its Go `published` date and the GitHub publish date of each GHSA alias
+(fetched by `python -m vulnsieve.alias_dates`). A vulnerability public as a GHSA before the cutoff
+may be in a model's training data, so it must not be in the test pool.
+
+Usage:
+    python -m vulnsieve.split --cutoff 2026-07-01 --dev-source after --alias-dates splits/job1_ghsa_dates.json --dry-run
+    python -m vulnsieve.split --cutoff 2026-07-01 --dev-source after --alias-dates splits/job1_ghsa_dates.json
+
+Writing refuses to overwrite an existing split (dev_ids.txt / test_ids.txt / split_meta.json):
+the split is frozen once.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from vulnsieve import DATA_PROCESSED, SPLITS_DIR
+from vulnsieve.alias_dates import load_ghsa_dates
 from vulnsieve.parse import read_jsonl
+
+SPLIT_FILES = ("dev_ids.txt", "test_ids.txt", "split_meta.json")
 
 DEFAULT_DEV_SIZE = 60
 MIN_TEST_SIZE = 150
@@ -37,15 +49,27 @@ def published_date(rec: dict[str, Any]) -> date:
     return datetime.fromisoformat(rec["published"]).astimezone(timezone.utc).date()
 
 
+def effective_date(rec: dict[str, Any], alias_dates: Mapping[str, date] | None = None) -> date:
+    """Go published date, or an earlier GHSA alias date if one is known."""
+    d = published_date(rec)
+    if alias_dates:
+        for g in rec.get("ghsas") or []:
+            if g in alias_dates and alias_dates[g] < d:
+                d = alias_dates[g]
+    return d
+
+
 def _eligible(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted((r for r in records if r["job1_eligible"]), key=lambda r: r["id"])
 
 
-def pools(records: Iterable[dict[str, Any]], cutoff: date) -> tuple[list[dict], list[dict]]:
-    """Return (before_cutoff, on_or_after_cutoff) eligible records."""
+def pools(
+    records: Iterable[dict[str, Any]], cutoff: date, alias_dates: Mapping[str, date] | None = None
+) -> tuple[list[dict], list[dict]]:
+    """Return (before_cutoff, on_or_after_cutoff) eligible records, by effective date."""
     elig = _eligible(records)
-    before = [r for r in elig if published_date(r) < cutoff]
-    after = [r for r in elig if published_date(r) >= cutoff]
+    before = [r for r in elig if effective_date(r, alias_dates) < cutoff]
+    after = [r for r in elig if effective_date(r, alias_dates) >= cutoff]
     return before, after
 
 
@@ -81,14 +105,15 @@ def make_split(
     seed: int = DEFAULT_SEED,
     dev_source: str = "before",
     dev_window_days: int = DEFAULT_DEV_WINDOW_DAYS,
+    alias_dates: Mapping[str, date] | None = None,
 ) -> dict[str, Any]:
     """Build a split. dev_source="before": dev sampled from the window before the
     cutoff; "after": dev sampled from the after-cutoff pool, the rest is test."""
     rng = random.Random(seed)
-    before, after = pools(records, cutoff)
+    before, after = pools(records, cutoff, alias_dates)
     if dev_source == "before":
         start = cutoff - timedelta(days=dev_window_days)
-        window = [r["id"] for r in before if published_date(r) >= start]
+        window = [r["id"] for r in before if effective_date(r, alias_dates) >= start]
         if len(window) < dev_size:  # not enough recent ones: widen to the whole pre-cutoff pool
             window = [r["id"] for r in before]
         dev = sorted(rng.sample(window, min(dev_size, len(window))))
@@ -102,6 +127,8 @@ def make_split(
         raise ValueError(f"dev_source must be 'before' or 'after', got {dev_source!r}")
 
     assert not set(dev) & set(test), "dev and test overlap"
+    _, after_go_only = pools(records, cutoff)
+    moved = sorted({r["id"] for r in after_go_only} - {r["id"] for r in after})
     return {
         "dev_ids": dev,
         "test_ids": test,
@@ -114,16 +141,26 @@ def make_split(
             "n_dev": len(dev),
             "n_test": len(test),
             "test_below_minimum": len(test) < MIN_TEST_SIZE,
+            "alias_rule": "earliest of Go published and GHSA published" if alias_dates else None,
+            "n_moved_before_cutoff_by_alias_rule": len(moved),
+            "moved_before_cutoff_by_alias_rule": moved,
         },
     }
 
 
+class SplitExistsError(RuntimeError):
+    pass
+
+
 def write_split(split: dict[str, Any], out_dir: Path, snapshot: dict[str, Any] | None = None) -> None:
+    existing = [f for f in SPLIT_FILES if (out_dir / f).exists()]
+    if existing:
+        raise SplitExistsError(f"refusing to overwrite a frozen split in {out_dir}: {existing}")
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "dev_ids.txt").write_text("\n".join(split["dev_ids"]) + "\n", encoding="utf-8")
-    (out_dir / "test_ids.txt").write_text("\n".join(split["test_ids"]) + "\n", encoding="utf-8")
+    (out_dir / "dev_ids.txt").write_text("\n".join(split["dev_ids"]) + "\n", encoding="utf-8", newline="\n")
+    (out_dir / "test_ids.txt").write_text("\n".join(split["test_ids"]) + "\n", encoding="utf-8", newline="\n")
     meta = dict(split["meta"], snapshot=snapshot)
-    (out_dir / "split_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "split_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,13 +172,26 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dev-window-days", type=int, default=DEFAULT_DEV_WINDOW_DAYS)
     p.add_argument("--advisories", type=Path, default=DATA_PROCESSED / "advisories.jsonl")
     p.add_argument("--out-dir", type=Path, default=SPLITS_DIR)
+    p.add_argument("--alias-dates", type=Path, default=None, help="JSON from vulnsieve.alias_dates")
+    p.add_argument("--dry-run", action="store_true", help="print the split summary, write nothing")
     args = p.parse_args(argv)
 
     records = read_jsonl(args.advisories)
-    split = make_split(records, args.cutoff, args.dev_size, args.seed, args.dev_source, args.dev_window_days)
+    alias_dates = load_ghsa_dates(args.alias_dates) if args.alias_dates else None
+    split = make_split(records, args.cutoff, args.dev_size, args.seed, args.dev_source, args.dev_window_days,
+                       alias_dates)
+    if args.alias_dates:
+        split["meta"]["alias_dates_file"] = args.alias_dates.name
+        split["meta"]["alias_dates_sha256"] = hashlib.sha256(args.alias_dates.read_bytes()).hexdigest()
     manifest_path = args.advisories.parent.parent / "raw" / "manifest.json"
     snapshot = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
-    write_split(split, args.out_dir, snapshot)
+    if split["meta"]["test_below_minimum"]:
+        print(f"WARNING: only {split['meta']['n_test']} test advisories (< {MIN_TEST_SIZE})", file=sys.stderr)
+    if not args.dry_run:
+        if split["meta"]["test_below_minimum"]:
+            print("refusing to freeze a split below the test minimum", file=sys.stderr)
+            return 2
+        write_split(split, args.out_dir, snapshot)
     print(json.dumps(split["meta"], indent=2))
     return 0
 

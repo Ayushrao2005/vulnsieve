@@ -1,0 +1,1234 @@
+{
+ "source": "GitHub global advisory database via `gh api advisories/<id>`",
+ "fetched_utc": "2026-12-11T15:19:47Z",
+ "scope": "GHSA aliases of Job 1 eligible advisories with Go published >= 2025-01-01",
+ "n_ids": 308,
+ "n_errors": 7,
+ "ghsas": {
+  "GHSA-22qq-3xwm-r5x4": {
+   "published_at": "2025-02-03T15:55:28Z",
+   "withdrawn_at": null
+  },
+  "GHSA-23wf-92cp-8pcj": {
+   "published_at": "2026-10-28T21:04:10Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2464-8j7c-4cjm": {
+   "published_at": "2025-08-21T14:37:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-246p-cpwv-v3jq": {
+   "published_at": "2026-10-28T19:53:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-259r-337f-4rfw": {
+   "published_at": "2026-10-20T14:33:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-27qj-9gvp-8rh9": {
+   "published_at": "2026-03-19T18:31:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2ffq-g2xg-c22p": {
+   "published_at": "2026-10-28T21:04:52Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2gjw-fg97-vg3r": {
+   "published_at": "2026-02-18T22:35:15Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2gw9-c2r2-f5qf": {
+   "published_at": "2026-04-21T17:24:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2hw4-c9m4-f2fj": {
+   "published_at": "2026-10-28T21:20:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2j42-h78h-q4fg": {
+   "published_at": "2025-03-31T16:55:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2j4c-ffch-9f23": {
+   "published_at": "2026-10-08T16:31:32Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2m8m-jhrm-w6j2": {
+   "published_at": "2026-08-05T20:37:56Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2mj3-6grc-px38": {
+   "published_at": "2025-12-19T00:31:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2mr3-m5q5-wgp6": {
+   "published_at": "2026-02-24T20:57:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2rc4-7jc6-qffh": {
+   "published_at": "2026-05-14T13:13:11Z",
+   "withdrawn_at": null
+  },
+  "GHSA-2v4p-qf9q-27wj": {
+   "published_at": "2026-09-08T21:21:43Z",
+   "withdrawn_at": null
+  },
+  "GHSA-322p-rrj6-j44g": {
+   "published_at": "2026-05-11T06:31:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-33vj-92qq-66hc": {
+   "published_at": "2026-06-19T19:35:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-34rh-wp3j-6cxc": {
+   "published_at": "2026-07-31T22:03:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-35hp-hqmv-8qg8": {
+   "published_at": "2026-04-28T22:28:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-375p-5qhx-8wq4": {
+   "published_at": "2026-10-28T19:54:20Z",
+   "withdrawn_at": null
+  },
+  "GHSA-378j-3jfj-8r9f": {
+   "published_at": "2026-04-06T23:08:24Z",
+   "withdrawn_at": null
+  },
+  "GHSA-389r-gv7p-r3rp": {
+   "published_at": "2026-05-11T14:48:12Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3fxj-6jh8-hvhx": {
+   "published_at": "2026-06-25T18:21:37Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3gq2-x4qg-p4g6": {
+   "published_at": "2026-11-06T18:29:18Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3j9f-7w24-pcqg": {
+   "published_at": "2025-11-24T18:31:12Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3pmx-cf9f-34xr": {
+   "published_at": "2026-10-28T21:04:46Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3vcp-chfh-f6r2": {
+   "published_at": "2026-05-14T20:15:08Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3wh4-j44w-pg92": {
+   "published_at": "2026-11-24T21:09:38Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3x6r-wxxg-53vv": {
+   "published_at": "2026-08-05T20:26:07Z",
+   "withdrawn_at": null
+  },
+  "GHSA-3xc5-wrhm-f963": {
+   "published_at": "2026-04-17T22:31:35Z",
+   "withdrawn_at": null
+  },
+  "GHSA-44p7-9xx4-hf2g": {
+   "published_at": "2026-03-25T21:30:35Z",
+   "withdrawn_at": null
+  },
+  "GHSA-44xr-mrhh-qm78": {
+   "published_at": "2026-10-15T20:12:52Z",
+   "withdrawn_at": null
+  },
+  "GHSA-45pq-889g-fcgh": {
+   "published_at": "2026-08-05T20:13:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-47hv-j4px-h3c9": {
+   "published_at": "2026-10-27T13:29:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-47m2-4cr7-mhcw": {
+   "published_at": "2025-10-10T17:03:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-47w9-6r3f-938g": {
+   "published_at": "2026-11-06T19:51:26Z",
+   "withdrawn_at": null
+  },
+  "GHSA-47ww-ff84-4jrg": {
+   "published_at": "2025-03-12T19:28:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4f99-4q7p-p3gh": {
+   "published_at": "2025-12-04T21:31:04Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4hrh-34w3-5ww8": {
+   "published_at": "2026-11-20T14:51:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4p3g-4hcj-wpvx": {
+   "published_at": "2026-07-29T16:00:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4p9m-8gc4-rw2h": {
+   "published_at": "2026-03-16T18:32:03Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4qg8-fj49-pxjh": {
+   "published_at": "2025-12-05T18:19:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4vr5-p2gc-h23p": {
+   "published_at": "2026-08-05T20:43:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4wf3-5qj9-368v": {
+   "published_at": "2025-03-12T19:29:11Z",
+   "withdrawn_at": null
+  },
+  "GHSA-4xr6-hc3h-f6jq": {
+   "error": "not_found"
+  },
+  "GHSA-4xrr-hq4w-6vf4": {
+   "published_at": "2026-02-24T20:16:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-557j-xg8c-q2mm": {
+   "published_at": "2025-07-08T23:20:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-5cgq-3rg8-m6cv": {
+   "published_at": "2026-06-25T22:22:04Z",
+   "withdrawn_at": null
+  },
+  "GHSA-5r3v-vc8m-m96g": {
+   "published_at": "2026-02-24T20:39:08Z",
+   "withdrawn_at": null
+  },
+  "GHSA-5r4w-85f3-pw66": {
+   "published_at": "2026-06-16T19:02:20Z",
+   "withdrawn_at": null
+  },
+  "GHSA-5vrw-qjxw-89r5": {
+   "published_at": "2026-03-19T18:31:18Z",
+   "withdrawn_at": null
+  },
+  "GHSA-5wf9-h793-w73c": {
+   "published_at": "2026-10-02T22:35:51Z",
+   "withdrawn_at": null
+  },
+  "GHSA-5wrp-cwcj-q835": {
+   "published_at": "2026-05-28T17:04:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-66jq-2c23-2xh5": {
+   "published_at": "2025-11-25T20:40:13Z",
+   "withdrawn_at": null
+  },
+  "GHSA-685w-q87j-wqw3": {
+   "published_at": "2026-10-15T20:22:02Z",
+   "withdrawn_at": null
+  },
+  "GHSA-68j5-4m99-w9w9": {
+   "published_at": "2026-03-18T12:59:12Z",
+   "withdrawn_at": null
+  },
+  "GHSA-68rr-p4fp-j59v": {
+   "published_at": "2026-02-09T15:28:37Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6fgm-x6ff-w78f": {
+   "published_at": "2025-02-12T22:01:24Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6g7g-w4f8-9c9x": {
+   "published_at": "2026-03-18T13:00:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6jgm-j7h2-2fqg": {
+   "published_at": "2025-04-28T20:27:29Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6m8w-jc87-6cr7": {
+   "published_at": "2025-05-01T17:02:58Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6pvw-g552-53c5": {
+   "published_at": "2025-10-17T17:05:03Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6vch-q96h-7gc3": {
+   "published_at": "2026-07-24T22:40:16Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6wxm-mpqj-6jpf": {
+   "published_at": "2025-01-28T17:29:03Z",
+   "withdrawn_at": null
+  },
+  "GHSA-6xp3-p59p-q4fj": {
+   "published_at": "2025-06-12T18:31:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7235-89m6-f4px": {
+   "published_at": "2026-04-29T20:43:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-72v2-v53v-4qmm": {
+   "published_at": "2026-06-26T15:32:13Z",
+   "withdrawn_at": null
+  },
+  "GHSA-77fj-vx54-gvh7": {
+   "published_at": "2026-04-14T22:38:20Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7h3j-592v-jcrp": {
+   "published_at": "2026-04-14T22:28:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7m29-f4hw-g2vx": {
+   "published_at": "2026-02-18T22:33:18Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7m35-vw2c-696v": {
+   "published_at": "2025-04-21T03:30:18Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7mr3-28h5-m5vx": {
+   "published_at": "2026-11-06T19:51:16Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7p4m-qxvv-g567": {
+   "published_at": "2026-08-05T20:48:46Z",
+   "withdrawn_at": null
+  },
+  "GHSA-7r4p-vjf4-gxv4": {
+   "published_at": "2026-03-06T23:38:44Z",
+   "withdrawn_at": null
+  },
+  "GHSA-84vh-m24q-wjjx": {
+   "published_at": "2026-09-17T14:58:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-879p-475x-rqh2": {
+   "published_at": "2026-02-24T20:37:35Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8c48-q9wj-3w37": {
+   "published_at": "2026-08-05T20:33:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8gwq-33fg-g56p": {
+   "error": "not_found"
+  },
+  "GHSA-8jjq-8j9w-m2v6": {
+   "published_at": "2026-10-07T20:23:26Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8mcq-6wmr-jrjv": {
+   "published_at": "2026-10-07T20:23:08Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8mxv-9xhp-86h4": {
+   "published_at": "2026-08-05T20:27:50Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8q3c-rjr9-xxrp": {
+   "published_at": "2026-09-03T17:49:29Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8rxh-r2p6-7f2q": {
+   "published_at": "2026-04-29T20:44:04Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8v25-v8p6-qf7v": {
+   "published_at": "2026-08-05T20:27:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-8xwf-rjm4-xvhv": {
+   "published_at": "2026-07-01T21:43:10Z",
+   "withdrawn_at": null
+  },
+  "GHSA-92cp-5422-2mw7": {
+   "published_at": "2025-03-20T18:49:59Z",
+   "withdrawn_at": null
+  },
+  "GHSA-93mq-9ffx-83m2": {
+   "published_at": "2025-03-17T21:26:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-945v-v9p3-v5xw": {
+   "published_at": "2026-08-05T20:03:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-95v9-hv42-pwrj": {
+   "published_at": "2025-08-22T20:58:21Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9969-6676-49h5": {
+   "published_at": "2026-10-23T20:50:17Z",
+   "withdrawn_at": null
+  },
+  "GHSA-99h8-29cw-6j59": {
+   "error": "not_found"
+  },
+  "GHSA-99jh-6h7p-pp36": {
+   "published_at": "2026-10-28T19:53:24Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9cr8-q42q-g8m7": {
+   "published_at": "2026-06-16T21:04:29Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9f3f-wv7r-qc8r": {
+   "published_at": "2026-02-11T15:13:12Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9g5q-2w5x-hmxf": {
+   "published_at": "2026-06-25T18:18:56Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9h84-qmv7-982p": {
+   "published_at": "2025-08-14T00:01:34Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9h8m-3fm2-qjrq": {
+   "published_at": "2026-02-02T20:07:46Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9j25-mm2h-2f76": {
+   "published_at": "2026-11-06T18:45:51Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9jj7-4m8r-rfcm": {
+   "published_at": "2026-04-07T18:31:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9mj6-hxhv-w67j": {
+   "published_at": "2025-11-12T18:31:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-9r4w-jg96-92mv": {
+   "published_at": "2026-06-12T15:04:43Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c3wq-j5vh-68rc": {
+   "published_at": "2026-06-19T17:45:38Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c54g-xjwj-8g82": {
+   "published_at": "2026-06-16T19:22:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c5jg-wr5v-2wp2": {
+   "published_at": "2025-04-21T03:30:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c6gw-w398-hv78": {
+   "published_at": "2025-02-24T22:49:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c85p-xxjj-2r75": {
+   "published_at": "2026-10-07T20:23:31Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c97m-vxhj-p7j6": {
+   "published_at": "2026-04-17T15:31:17Z",
+   "withdrawn_at": null
+  },
+  "GHSA-c9gr-gmg4-2vqv": {
+   "error": "not_found"
+  },
+  "GHSA-cf44-9pgv-m4xc": {
+   "published_at": "2026-08-05T20:15:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-cp6g-7hqx-qxhp": {
+   "published_at": "2026-02-10T21:31:31Z",
+   "withdrawn_at": null
+  },
+  "GHSA-crhj-59gh-8x96": {
+   "published_at": "2026-05-19T15:38:39Z",
+   "withdrawn_at": null
+  },
+  "GHSA-cvxm-645q-p574": {
+   "published_at": "2026-06-19T19:35:23Z",
+   "withdrawn_at": null
+  },
+  "GHSA-cxf3-9h37-7rr8": {
+   "published_at": "2026-10-23T20:49:37Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f26w-gh5m-qq77": {
+   "published_at": "2025-06-09T20:29:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f2g3-hh2r-cwgc": {
+   "published_at": "2026-04-06T17:53:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f48p-c9v4-h7xv": {
+   "published_at": "2026-10-23T20:48:44Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f59h-q822-g45g": {
+   "published_at": "2026-06-16T21:28:28Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f5wc-c3c7-36mc": {
+   "published_at": "2026-06-25T22:14:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f6x5-jh6r-wrfv": {
+   "published_at": "2025-11-19T23:16:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-f9f8-9pmf-xv68": {
+   "published_at": "2025-08-14T00:05:27Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fcv2-xgw5-pqxf": {
+   "published_at": "2026-01-22T20:28:56Z",
+   "withdrawn_at": null
+  },
+  "GHSA-ffqx-q65f-36jf": {
+   "published_at": "2026-03-27T00:31:20Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fhg8-qxh5-7q3w": {
+   "published_at": "2025-04-15T21:45:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fj2x-735w-74vq": {
+   "published_at": "2025-10-30T17:10:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fj69-23m4-ccvv": {
+   "published_at": "2025-12-19T00:31:42Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fm2x-c5qw-4h6f": {
+   "published_at": "2026-04-10T19:21:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fmc8-p6q7-75cc": {
+   "published_at": "2026-11-06T19:36:37Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fmjh-f678-cv3x": {
+   "published_at": "2025-09-27T06:30:52Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fpmh-frq8-7rj8": {
+   "published_at": "2026-10-27T15:38:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fq3v-74gv-27gm": {
+   "published_at": "2026-10-07T20:22:49Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fqj9-69pf-6pjg": {
+   "published_at": "2026-08-05T20:41:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-frrj-87jh-2772": {
+   "published_at": "2026-07-09T23:21:05Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fw87-fv5r-9fpw": {
+   "published_at": "2026-06-16T20:12:34Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fw94-4wwp-w8pw": {
+   "published_at": "2026-10-07T20:22:45Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fx5j-qcqg-grpf": {
+   "published_at": "2026-09-10T15:08:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-fxhp-mv3v-67qp": {
+   "published_at": "2026-07-01T21:48:04Z",
+   "withdrawn_at": null
+  },
+  "GHSA-g27h-8qhm-6pff": {
+   "published_at": "2026-10-07T20:23:17Z",
+   "withdrawn_at": null
+  },
+  "GHSA-g2rq-85pp-c2j9": {
+   "error": "not_found"
+  },
+  "GHSA-g4x6-jcvr-9m3g": {
+   "published_at": "2026-07-14T20:26:21Z",
+   "withdrawn_at": null
+  },
+  "GHSA-g5vh-55hw-rxm8": {
+   "published_at": "2026-07-02T13:46:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-g754-hx8w-x2g6": {
+   "published_at": "2025-12-11T16:48:27Z",
+   "withdrawn_at": null
+  },
+  "GHSA-g7pc-pc7g-h8jh": {
+   "published_at": "2026-02-24T20:31:31Z",
+   "withdrawn_at": null
+  },
+  "GHSA-g9f5-x53j-h563": {
+   "published_at": "2025-05-30T15:30:39Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gcfq-8gqf-4876": {
+   "published_at": "2026-07-02T13:50:45Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gcjh-h69q-9w9g": {
+   "published_at": "2026-07-24T16:48:56Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gfrc-g87h-7h5w": {
+   "published_at": "2026-10-15T20:11:32Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gfwj-45pc-w6r5": {
+   "published_at": "2026-11-20T00:21:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gjrg-jjr3-56cm": {
+   "published_at": "2026-07-09T23:20:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gv83-gqw6-9j2c": {
+   "published_at": "2026-07-06T20:43:12Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gwfq-86j8-7qhv": {
+   "published_at": "2026-08-05T19:59:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gx7w-56w6-g48x": {
+   "published_at": "2026-05-19T19:36:13Z",
+   "withdrawn_at": null
+  },
+  "GHSA-gxhx-2686-5h9g": {
+   "published_at": "2026-05-14T20:52:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h34r-jxqm-qgpr": {
+   "published_at": "2025-07-01T17:35:16Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h4mf-4v27-hggj": {
+   "published_at": "2026-08-05T20:36:10Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h53f-rm2w-w7rg": {
+   "published_at": "2026-10-23T20:50:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h69g-9hx6-f3v4": {
+   "published_at": "2026-07-10T19:25:20Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h7wr-284f-5qvc": {
+   "published_at": "2026-10-23T20:49:49Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h9g5-28mm-hx3g": {
+   "published_at": "2026-10-28T19:54:05Z",
+   "withdrawn_at": null
+  },
+  "GHSA-h9q6-hc68-35rp": {
+   "published_at": "2026-03-18T12:59:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hc8v-wwc9-vgxm": {
+   "published_at": "2026-08-07T16:38:15Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hffm-g8v7-wrv7": {
+   "published_at": "2026-02-24T20:22:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hfvc-g4fc-pqhx": {
+   "published_at": "2026-04-08T19:22:12Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hg3g-gphw-5hhm": {
+   "published_at": "2025-05-22T20:08:31Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hj4w-qr9j-c4cf": {
+   "published_at": "2026-05-04T09:31:09Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hqhq-hp5x-xp3w": {
+   "published_at": "2025-04-21T03:30:18Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hqwh-8xv9-42hw": {
+   "published_at": "2022-05-17T00:22:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hr2v-4r36-88hr": {
+   "published_at": "2026-04-10T15:33:09Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hrhf-2vcr-ghch": {
+   "published_at": "2025-10-14T19:57:30Z",
+   "withdrawn_at": null
+  },
+  "GHSA-hrxh-6v49-42gf": {
+   "published_at": "2026-07-21T22:03:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-j5w8-q4qc-rx2x": {
+   "published_at": "2025-11-19T23:01:20Z",
+   "withdrawn_at": null
+  },
+  "GHSA-j6v5-g24h-vg4j": {
+   "published_at": "2026-04-01T23:37:29Z",
+   "withdrawn_at": null
+  },
+  "GHSA-j88v-2chj-qfwx": {
+   "published_at": "2026-04-22T20:46:51Z",
+   "withdrawn_at": null
+  },
+  "GHSA-j8px-rmrx-76h9": {
+   "published_at": "2026-09-18T13:09:27Z",
+   "withdrawn_at": null
+  },
+  "GHSA-j93m-3j9p-m5m8": {
+   "published_at": "2026-11-06T19:37:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-j972-j939-p2v3": {
+   "published_at": "2025-06-03T06:09:56Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jcqv-2g3v-gm88": {
+   "published_at": "2026-05-11T06:31:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jfwf-28xr-xw6q": {
+   "published_at": "2026-04-22T14:45:10Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jgfp-53c3-624w": {
+   "published_at": "2025-02-13T18:32:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jj45-xvq5-rhh9": {
+   "published_at": "2026-04-25T21:30:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jp3c-6v3g-mpxv": {
+   "published_at": "2026-11-24T21:13:37Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jpcw-4wr7-c3vq": {
+   "published_at": "2026-07-24T22:39:39Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jpf8-86f3-wp38": {
+   "published_at": "2026-11-06T18:53:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jppx-rxg9-jmrx": {
+   "published_at": "2026-06-25T22:13:31Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jqcq-xjh3-6g23": {
+   "published_at": "2026-03-18T13:00:31Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jrfj-fhj2-jjvm": {
+   "published_at": "2026-10-07T20:23:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jrq5-hg6x-j6g3": {
+   "published_at": "2026-04-14T22:28:44Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jw42-f3rr-4cc3": {
+   "published_at": "2026-10-08T16:50:13Z",
+   "withdrawn_at": null
+  },
+  "GHSA-jxpm-75mh-9fp7": {
+   "published_at": "2026-07-01T21:35:45Z",
+   "withdrawn_at": null
+  },
+  "GHSA-m2w3-8f23-hxxf": {
+   "published_at": "2026-03-06T23:40:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-m3c2-496v-cw3v": {
+   "published_at": "2026-02-24T20:51:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-m3cx-mwpg-32jg": {
+   "published_at": "2026-07-14T20:19:32Z",
+   "withdrawn_at": null
+  },
+  "GHSA-m3xc-h892-ggx6": {
+   "published_at": "2026-05-13T15:29:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-m675-2p33-xv9g": {
+   "published_at": "2026-05-18T13:40:58Z",
+   "withdrawn_at": null
+  },
+  "GHSA-m6j8-rg6r-7mv8": {
+   "published_at": "2026-02-18T22:36:06Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mcv8-8m8x-48pg": {
+   "published_at": "2026-04-03T23:38:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mf7q-r4rv-jv94": {
+   "published_at": "2026-08-27T17:25:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mfvv-mgf6-q25r": {
+   "published_at": "2025-04-21T03:30:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mh2q-q3fh-2475": {
+   "published_at": "2026-04-07T20:12:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mh63-6h87-95cp": {
+   "published_at": "2025-03-21T22:04:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mhc4-g3wh-cw7m": {
+   "published_at": "2026-08-18T20:50:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mjcv-p78q-w5fw": {
+   "published_at": "2026-10-08T16:08:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mpwr-8vm7-h73f": {
+   "published_at": "2026-08-17T21:56:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mqqf-5wvp-8fh8": {
+   "published_at": "2026-01-14T21:18:06Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mrq8-rjmw-wpq3": {
+   "published_at": "2026-02-24T21:04:07Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mrxx-39g5-ph77": {
+   "published_at": "2026-04-24T15:41:21Z",
+   "withdrawn_at": null
+  },
+  "GHSA-mx22-3794-2vpv": {
+   "published_at": "2026-10-08T17:52:17Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p22h-3m2v-cmgh": {
+   "published_at": "2025-07-08T23:33:08Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p3w2-64xm-833j": {
+   "published_at": "2026-05-05T20:57:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p436-gjf2-799p": {
+   "published_at": "2026-03-05T00:10:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p45x-hwmp-fvrj": {
+   "error": "not_found"
+  },
+  "GHSA-p4r4-xvrq-gvmc": {
+   "published_at": "2026-04-24T09:30:30Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p5rh-vmhp-gvcw": {
+   "published_at": "2026-04-02T20:44:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p6hg-qh38-555r": {
+   "published_at": "2026-05-04T19:26:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p77j-4mvh-x3m3": {
+   "published_at": "2026-03-18T20:10:29Z",
+   "withdrawn_at": null
+  },
+  "GHSA-p7v4-vr35-mj6f": {
+   "published_at": "2026-10-15T20:21:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pc3f-x583-g7j2": {
+   "published_at": "2026-04-16T20:44:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pgvm-wxw2-hrv9": {
+   "published_at": "2026-02-17T18:53:58Z",
+   "withdrawn_at": null
+  },
+  "GHSA-phg3-3g28-wq9v": {
+   "published_at": "2026-09-21T15:47:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pj97-4p9w-gx3q": {
+   "published_at": "2026-04-14T22:32:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pjcq-xvwq-hhpj": {
+   "published_at": "2026-04-23T21:21:58Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pjff-c2wc-f6jm": {
+   "published_at": "2026-11-06T19:36:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pmc3-p9hx-jq96": {
+   "published_at": "2025-04-23T14:43:44Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pq7p-mc74-g65w": {
+   "published_at": "2026-05-05T21:17:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-pw7p-7fqv-hpj8": {
+   "published_at": "2026-06-03T18:33:09Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q3fv-x8vg-qqm4": {
+   "published_at": "2026-07-14T19:52:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q5j5-6p94-4gwc": {
+   "published_at": "2026-09-10T15:09:09Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q5jf-9vfq-h4h7": {
+   "published_at": "2026-04-10T15:33:03Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q76j-gcg9-vxc6": {
+   "published_at": "2026-06-19T17:45:27Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q7gw-24fr-5p69": {
+   "published_at": "2026-11-13T19:00:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q7p4-7xjv-j3wf": {
+   "published_at": "2025-05-29T16:50:58Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q96j-3fmm-7fv4": {
+   "published_at": "2026-04-10T19:20:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-q9w6-cwj4-gf4p": {
+   "published_at": "2025-02-12T03:31:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qc2q-p7wx-3px3": {
+   "published_at": "2026-09-08T20:50:21Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qgq7-7hm3-q39j": {
+   "published_at": "2026-08-07T16:41:51Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qjv7-627w-8qjv": {
+   "published_at": "2026-05-05T20:13:23Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qqj6-54q6-cxv6": {
+   "published_at": "2026-10-05T22:55:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qqx8-2xmm-jrv8": {
+   "published_at": "2026-04-16T21:28:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qrp7-cvwr-j2c6": {
+   "published_at": "2026-06-16T21:28:11Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qw24-gh76-8rvv": {
+   "published_at": "2026-06-16T23:39:41Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qw64-3x98-g7q2": {
+   "published_at": "2026-05-14T18:25:38Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qx2q-88mx-vhg7": {
+   "published_at": "2025-08-05T15:22:21Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qx75-2p3r-pwm5": {
+   "published_at": "2026-11-06T19:51:00Z",
+   "withdrawn_at": null
+  },
+  "GHSA-qxp5-gwg8-xv66": {
+   "published_at": "2025-03-12T22:06:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-r277-6w6q-xmqw": {
+   "published_at": "2026-07-24T16:52:05Z",
+   "withdrawn_at": null
+  },
+  "GHSA-r3r4-g7hq-pq4f": {
+   "published_at": "2025-02-03T16:48:59Z",
+   "withdrawn_at": null
+  },
+  "GHSA-r46f-3rpw-hxrv": {
+   "published_at": "2026-06-19T19:18:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-r492-hjgh-c9gw": {
+   "published_at": "2026-02-27T16:03:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-r7w9-592q-9vg4": {
+   "published_at": "2026-10-28T19:53:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-r7x5-4969-99p7": {
+   "published_at": "2026-10-08T16:50:08Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rg2x-37c3-w2rh": {
+   "published_at": "2026-05-18T17:53:08Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rgh6-rfwx-v388": {
+   "published_at": "2026-06-19T19:35:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rjh2-4xgw-p2hj": {
+   "published_at": "2026-10-27T21:04:50Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rjr7-jggh-pgcp": {
+   "published_at": "2026-06-25T18:19:15Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rmx9-2pp3-xhcr": {
+   "published_at": "2026-04-21T16:25:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rrfc-gjm9-cgrj": {
+   "published_at": "2026-11-13T19:08:10Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rrxv-pmq9-x67r": {
+   "published_at": "2026-02-18T22:33:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rwvp-r38j-9rgg": {
+   "published_at": "2025-10-10T12:30:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-rxcj-4pj5-74gr": {
+   "published_at": "2026-10-07T20:22:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-v753-g4cw-jm48": {
+   "published_at": "2026-10-28T21:04:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vcc4-2c75-vc9v": {
+   "published_at": "2026-06-16T21:28:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vghh-5rfx-xhq8": {
+   "published_at": "2026-11-06T19:36:07Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vh4v-2xq2-g5cg": {
+   "published_at": "2026-07-01T21:54:06Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vm3g-8xwv-mxfp": {
+   "published_at": "2026-05-04T06:32:02Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vmx8-mqv2-9gmg": {
+   "published_at": "2026-04-10T15:32:56Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vp52-pcj8-j9qc": {
+   "published_at": "2026-09-01T21:32:41Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vp62-88p7-qqf5": {
+   "published_at": "2026-05-18T17:52:55Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vvgj-x9jq-8cj9": {
+   "published_at": "2026-06-03T20:59:49Z",
+   "withdrawn_at": null
+  },
+  "GHSA-vxgm-5rmg-5w8g": {
+   "published_at": "2026-06-16T19:22:37Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w239-58x2-q8p5": {
+   "published_at": "2026-05-07T02:07:21Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w278-32qg-48q5": {
+   "error": "not_found"
+  },
+  "GHSA-w2gr-585j-r428": {
+   "published_at": "2026-01-13T21:31:46Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w3f2-pr6x-wwjc": {
+   "published_at": "2026-11-20T14:47:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w5pp-99ch-qj29": {
+   "published_at": "2026-05-29T19:43:27Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w67g-5rqw-f597": {
+   "published_at": "2026-08-24T21:00:54Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w6r9-248c-frg8": {
+   "published_at": "2026-10-08T19:40:19Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w88c-9vg8-cmq8": {
+   "published_at": "2026-05-04T09:31:09Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w8rr-5gcm-pp58": {
+   "published_at": "2026-04-08T19:22:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-w9hf-35q4-vcjw": {
+   "published_at": "2025-05-14T14:56:27Z",
+   "withdrawn_at": null
+  },
+  "GHSA-wg4g-wm44-ch5j": {
+   "published_at": "2026-07-31T22:06:33Z",
+   "withdrawn_at": null
+  },
+  "GHSA-whmm-qj9r-wvr2": {
+   "published_at": "2026-07-28T22:15:28Z",
+   "withdrawn_at": null
+  },
+  "GHSA-wjrx-6529-hcj3": {
+   "published_at": "2025-08-15T21:31:18Z",
+   "withdrawn_at": null
+  },
+  "GHSA-wmvj-f67g-qg4g": {
+   "published_at": "2026-05-04T18:30:30Z",
+   "withdrawn_at": null
+  },
+  "GHSA-wpwj-69cm-q9c5": {
+   "published_at": "2025-09-29T16:28:58Z",
+   "withdrawn_at": null
+  },
+  "GHSA-wq9g-9vfc-cfq9": {
+   "published_at": "2025-03-19T18:12:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-wwhq-w58m-w29c": {
+   "published_at": "2026-05-19T19:35:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x2q3-8cjh-766f": {
+   "published_at": "2026-10-08T16:31:26Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x2qr-3j78-f43f": {
+   "published_at": "2026-11-18T03:30:26Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x35m-3gp4-4fh5": {
+   "published_at": "2026-05-07T03:21:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x527-x647-q7gg": {
+   "published_at": "2026-06-25T22:23:16Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x597-9fr4-5857": {
+   "published_at": "2026-05-06T20:59:23Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x5vx-95h7-rv4p": {
+   "published_at": "2025-02-20T20:18:25Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x72p-hmqp-46hw": {
+   "published_at": "2026-11-20T14:59:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x744-4wpc-v9h2": {
+   "published_at": "2026-03-27T17:43:16Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x76f-jf84-rqj8": {
+   "published_at": "2026-02-24T20:34:01Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x7xj-4j4f-88xr": {
+   "published_at": "2026-11-20T14:49:47Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x86f-5xw2-fm2r": {
+   "published_at": "2026-05-18T17:47:23Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x8qc-fggm-mpqg": {
+   "published_at": "2026-05-04T15:31:14Z",
+   "withdrawn_at": null
+  },
+  "GHSA-x9ff-22gv-65f4": {
+   "published_at": "2026-10-23T20:49:11Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xf85-363p-868w": {
+   "published_at": "2026-07-01T21:06:10Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xg4h-6gfc-h4m8": {
+   "published_at": "2026-07-24T22:38:22Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xghw-p77p-3r7x": {
+   "published_at": "2026-08-14T19:24:57Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xgrm-4fwx-7qm8": {
+   "published_at": "2026-04-07T18:31:36Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xhf4-832v-7xcr": {
+   "published_at": "2026-08-05T20:17:52Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xhgw-qwwf-pg32": {
+   "published_at": "2026-06-03T15:30:40Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xrgv-7vx6-5vx6": {
+   "published_at": "2026-11-20T14:58:53Z",
+   "withdrawn_at": null
+  },
+  "GHSA-xwq5-6cqp-vx96": {
+   "published_at": "2026-10-28T21:04:39Z",
+   "withdrawn_at": null
+  }
+ }
+}

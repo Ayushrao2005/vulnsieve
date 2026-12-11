@@ -1,0 +1,30 @@
+{
+  "cutoff": "2026-04-01",
+  "dev_source": "after",
+  "dev_size_requested": 60,
+  "dev_window_days": 365,
+  "seed": 42,
+  "n_dev": 60,
+  "n_test": 237,
+  "test_below_minimum": false,
+  "alias_rule": "earliest of Go published and GHSA published",
+  "n_moved_before_cutoff_by_alias_rule": 7,
+  "moved_before_cutoff_by_alias_rule": [
+    "GO-2026-4736",
+    "GO-2026-4738",
+    "GO-2026-4789",
+    "GO-2026-4790",
+    "GO-2026-4887",
+    "GO-2026-5327",
+    "GO-2026-5359"
+  ],
+  "alias_dates_file": "job1_ghsa_dates.json",
+  "alias_dates_sha256": "012e2ec987e7de301512d1df5683b4f2c48add13b780b2bbd0022240ef4fa177",
+  "snapshot": {
+    "url": "https://vuln.go.dev/vulndb.zip",
+    "downloaded_at": "2026-12-10T12:51:45Z",
+    "sha256": "2852263518bdd713669e9933f20b63e6574d361ef7849c77df4038d806bdbe80",
+    "size_bytes": 3684635,
+    "db_modified": "2026-12-04T21:12:45Z"
+  }
+}
