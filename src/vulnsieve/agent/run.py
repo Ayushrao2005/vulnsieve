@@ -47,11 +47,49 @@ PROVIDER = {"gemini-3.5-flash-lite": "gemini", "openai/gpt-oss-120b": "groq"}
 # Per-model session settings. Groq free tier: 8K tokens per minute, and one request may not exceed it.
 CONFIGS = {
     "gemini": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=4096, context_tokens=60_000),
-    "groq": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=1536, context_tokens=5_500),
+    # 5,800 estimated input tokens + 1,536 output stays under Groq's 8K per request with a margin for the
+    # chars/4 estimate (the pilot logs our estimate next to the real tokens_in to check it).
+    "groq": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=1536, context_tokens=5_800),
 }
+# gpt-oss comparison subset (approved 2026-12-11): one-advisory sessions whose packet is <= 2,500 tokens;
+# a seeded sample of 20 of them; its pilot = the first 5 of that seeded order (so they count toward the 20).
+GPTOSS_PACKET_MAX = 2_500
+GPTOSS_N = 20
+SUBSET_FILE = "gptoss_subset.json"
+
+
+def gptoss_subset(toolbox_factory=None, out_dir: Path = RESULTS_DIR) -> dict[str, Any]:
+    """Eligible one-advisory sessions (packet <= GPTOSS_PACKET_MAX tokens), the seeded 20, and the pilot 5."""
+    from vulnsieve.agent.tasks import b1_split, group_sessions, read_tasks
+
+    if toolbox_factory is None:
+        from vulnsieve.agent.tools import toolbox_for_repo as toolbox_factory
+    _, agent = b1_split(read_tasks("dev"))
+    tbs: dict[tuple[str, str], Any] = {}
+    sizes = {}
+    for g in group_sessions(agent, max_adv=1):
+        k = (g["repo"], g["commit_sha"])
+        if k not in tbs:
+            tbs[k] = toolbox_factory(*k)
+        sizes[g["group_id"]] = (g, len(render_packet(build_packet(tbs[k].index, g, tbs[k].dispatching_iface_calls))) // 4)
+    eligible = sorted(gid for gid, (_, t) in sizes.items() if t <= GPTOSS_PACKET_MAX)
+    order = random.Random(PILOT_SEED).sample(eligible, GPTOSS_N)
+    doc = {"rule": f"one-advisory sessions with packet <= {GPTOSS_PACKET_MAX} tokens (chars/4); seeded sample of "
+                   f"{GPTOSS_N} (seed {PILOT_SEED}); pilot = first {PILOT_N} of that order",
+           "n_sessions_total": len(sizes), "n_eligible": len(eligible), "eligible": eligible,
+           "sample_order": order, "pilot": order[:PILOT_N],
+           "packet_tokens": {gid: sizes[gid][1] for gid in order}}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / SUBSET_FILE).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+    doc["groups"] = {gid: sizes[gid][0] for gid in order}
+    return doc
 
 
 def select_groups(groups: list[dict[str, Any]], which: str) -> list[dict[str, Any]]:
+    if which in ("gptoss-pilot", "gptoss-20"):
+        sub = gptoss_subset()
+        ids = sub["pilot"] if which == "gptoss-pilot" else sub["sample_order"]
+        return [sub["groups"][i] for i in ids]
     groups = sorted(groups, key=lambda g: g["group_id"])
     if which == "all":
         return groups
@@ -110,7 +148,8 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
     provider = PROVIDER[model]
     cfg = CONFIGS[provider]
     limits_for(provider, model)  # refuse models without recorded limits
-    groups = select_groups(groups if groups is not None else view_b_groups("dev"), which)
+    groups = select_groups(groups if groups is not None else (
+        [] if which.startswith("gptoss") else view_b_groups("dev")), which)
     run_id = run_id or f"{datetime.now(timezone.utc):%Y%m%d}-{PR.PROMPT_VERSION}-{safe_name(model)}-{which}"
     rdir, ddir = results_dir / run_id, data_dir / run_id
     rdir.mkdir(parents=True, exist_ok=True)
@@ -118,8 +157,8 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
     meta_path = rdir / "run_meta.json"
     meta = {"run_id": run_id, "split": "dev", "provider": provider, "model_requested": model,
             "prompt_version": PR.PROMPT_VERSION, "prompt_sha256": PR.prompt_sha256(), "session_config": cfg.__dict__,
-            "max_advisories_per_session": MAX_ADVISORIES_PER_SESSION, "groups": which,
-            "pilot_seed": PILOT_SEED if which == "pilot" else None, "group_ids": [g["group_id"] for g in groups],
+            "max_advisories_per_session": 1 if which.startswith("gptoss") else MAX_ADVISORIES_PER_SESSION, "groups": which,
+            "pilot_seed": PILOT_SEED if which != "all" else None, "group_ids": [g["group_id"] for g in groups],
             "limits_date": LIMITS_DATE, "git": git_state(),
             "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     if meta_path.exists():
@@ -170,7 +209,7 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, choices=sorted(PROVIDER))
-    p.add_argument("--groups", default="pilot", choices=["pilot", "all"])
+    p.add_argument("--groups", default="pilot", choices=["pilot", "all", "gptoss-pilot", "gptoss-20"])
     p.add_argument("--split", default="dev", choices=["dev", "test"])
     p.add_argument("--run-id")
     p.add_argument("--dry-run", action="store_true", help="show the sessions and packet sizes; no LLM call")

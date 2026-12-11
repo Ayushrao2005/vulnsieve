@@ -28,7 +28,7 @@ from vulnsieve.agent.packet import AdvisoryPacket
 from vulnsieve.agent.tools import Sandbox, ToolError
 
 VERDICTS = ("called", "not_called")
-FALLBACK_CAUSES = ("llm_error", "budget", "invalid_json", "missing_answer", "packet_truncated",
+FALLBACK_CAUSES = ("llm_error", "too_large", "budget", "invalid_json", "missing_answer", "packet_truncated",
                    "unaccounted_items", "contradicts_index", "bad_evidence")
 
 

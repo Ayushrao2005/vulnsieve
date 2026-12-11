@@ -278,3 +278,43 @@ def test_shared_items_are_printed_once(tb):
     g = {**GROUP, "tasks": [task("GO-T-0001", "Parse"), task("GO-T-0005", "Parse")]}
     text = render_packet(build_packet(tb.index, g, tb.dispatching_iface_calls))
     assert " A2-S1 = same as A1-S1" in text and text.count("example.com/vulndep/lib.Use") == 1
+
+
+def test_request_too_large_is_its_own_fallback_cause(tmp_path, tb):
+    from vulnsieve.agent.llm import RequestTooLarge
+    llm, _ = llm_with(tmp_path, [RequestTooLarge("413")])
+    r = AG.run_session(GROUP, tb, llm, cfg(), SALT)
+    assert {d.fallback for d in r.decisions} == {"too_large"} and r.error.startswith("RequestTooLarge")
+
+
+def test_answer_now_reason_and_estimate_logged(tmp_path, tb):
+    loop = [fake_reply(tool_calls=[{"name": "entry_points", "args": {"package": ""}}]) for _ in range(2)]
+    llm, _ = llm_with(tmp_path, loop + [fake_reply(answer(*GOOD))])
+    r = AG.run_session(GROUP, tb, llm, cfg(max_llm_calls=3), SALT)
+    assert r.answer_now_reason == "reply_cap" and r.max_request_tokens_est > 0
+    calls = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    assert all(c["est_in"] > 0 for c in calls)
+
+
+def test_summary_of_a_fake_run(tmp_path, tb, monkeypatch):
+    from vulnsieve.agent import evaluate as EV
+    monkeypatch.setitem(RN.PROVIDER, "fake-model", "gemini")
+    monkeypatch.setattr(RN, "limits_for", lambda p, m: {})
+    monkeypatch.setattr("vulnsieve.agent.llm.limits_for", lambda p, m: {"rpd": 100})
+    script = [fake_reply(tool_calls=[{"name": "callers", "args": None, "args_error": "bad"}]), fake_reply("oops"),
+              fake_reply(answer(*GOOD))]
+    RN.run("fake-model", "all", "r3", client=FakeClient(script), groups=[GROUP], toolbox_factory=lambda r, s: tb,
+           results_dir=tmp_path / "res", data_dir=tmp_path / "data", cache_dir=tmp_path / "c", budget_file=tmp_path / "b.json")
+    s = EV.summarize("r3", results_dir=tmp_path / "res", with_accuracy=False)
+    assert s["sessions"] == 1 and s["advisories"] == 4 and s["model_versions_seen"] == ["fake-model-001"]
+    assert s["invalid_json_first_rate"] == 1.0 and s["broken_tool_call_rate"] == 1.0
+    assert s["model_rule"]["passes"] is False and s["fallback_by_cause"] == {"none": 4}
+    assert s["per_session"]["replies"]["max"] == 3
+
+
+def test_agent_code_never_imports_the_label_reader():
+    import inspect
+    import vulnsieve.agent.agent as a, vulnsieve.agent.run as r, vulnsieve.agent.packet as p, vulnsieve.agent.verify as v
+    for m in (a, r, p, v):
+        src = inspect.getsource(m)
+        assert "evaluate" not in src and "load_gold" not in src and "pairs.jsonl" not in src, m.__name__

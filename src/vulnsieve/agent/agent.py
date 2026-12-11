@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from vulnsieve.agent import prompt as PR
-from vulnsieve.agent.llm import BudgetStop, DailyQuotaExhausted, LLMError, ModelChanged
+from vulnsieve.agent.llm import BudgetStop, DailyQuotaExhausted, LLMError, ModelChanged, RequestTooLarge
 from vulnsieve.agent.packet import AdvisoryPacket, build_packet, render_packet
 from vulnsieve.agent.tools import TOOL_SPECS, Toolbox
 from vulnsieve.agent.verify import AnswerError, Decision, decide, extract_json, fallback, validate_answers
@@ -49,6 +49,8 @@ class SessionResult:
     invalid_json_first: int = 0  # final replies that were not valid JSON at the first try
     repaired: int = 0
     answer_now_used: bool = False
+    answer_now_reason: str | None = None  # "reply_cap" or "tool_cap"
+    max_request_tokens_est: int = 0  # largest request we sent (chars/4 estimate), to compare with tokens_in
     elided_results: int = 0
     error: str | None = None
     packet_tokens_est: int = 0
@@ -102,7 +104,10 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
 
     def call(tools_on: bool):
         res.elided_results += fit_context(messages, cfg.context_tokens)
-        r = llm.chat(messages, TOOL_SPECS if tools_on else [], cfg.max_output_tokens, meta={**meta, "turn": res.llm_calls + 1})
+        est = est_tokens(messages)
+        res.max_request_tokens_est = max(res.max_request_tokens_est, est)
+        r = llm.chat(messages, TOOL_SPECS if tools_on else [], cfg.max_output_tokens,
+                     meta={**meta, "turn": res.llm_calls + 1, "est_in": est})
         res.llm_calls += 1
         res.tokens_in += r.tokens_in
         res.tokens_out += r.tokens_out
@@ -118,6 +123,7 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
             if (last or res.tool_calls >= cfg.max_tool_calls) and not final_mode:
                 final_mode = True
                 res.answer_now_used = True
+                res.answer_now_reason = "reply_cap" if last else "tool_cap"
                 messages.append({"role": "user", "content": PR.ANSWER_NOW})
             r = call(tools_on=not final_mode)
             if r.tool_calls and not final_mode:
@@ -157,7 +163,8 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
         raise
     except LLMError as e:
         res.error = f"{type(e).__name__}: {e}"
-        res.decisions = [fallback(p, "llm_error") for p in packets]
+        cause = "too_large" if isinstance(e, RequestTooLarge) else "llm_error"
+        res.decisions = [fallback(p, cause) for p in packets]
         return res
 
     if answers is None:
