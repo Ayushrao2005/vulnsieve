@@ -7,6 +7,8 @@ possible); their traces and links are in [`job2_spotcheck_sample.md`](job2_spotc
 - **First pass:** done while building Phase 1, reading the source at the exact commit / module version
   (local clone + Go module cache). **Not yet verified by a human.**
 - **Second pass:** Ayush re-checks the 3 guided pairs at the end of this file.
+  - **Pair A: human-verified.** Ayush checked it by hand on GitHub on 2026-12-11; all 5 steps matched.
+  - Pair B and Pair C: not yet verified by a human.
 
 ## What we looked at
 
@@ -25,7 +27,7 @@ possible); their traces and links are in [`job2_spotcheck_sample.md`](job2_spotc
 |---|---|---|---|---|
 | 1 | called | chaisql/chai, GO-2026-6865 (klauspost/compress) | **agree*** | Real path: pebble compaction → `sstable.encodeZstd` → `zstd.EncodeAll` → `huff0.Compress*`. *Only because `CGO_ENABLED=0`: pebble uses klauspost in `compression_nocgo.go`, and DataDog/zstd (cgo) otherwise. The *shortest* trace is false (see below). |
 | 2 | called | kevwan/go-stash, GO-2026-6865 (klauspost/compress) | **unclear** | Both saved traces are false: `fmt.newPrinter` → `sync.(*Pool).Get` → zstd's pool `New`. A real path very likely exists (Kafka consumer → kafka-go zstd codec → `zstd.NewReader`, codec chosen at runtime through an interface), but govulncheck does not show it. Label probably right, evidence wrong. |
-| 3 | called | mudler/edgevpn, GO-2026-6883 (echo) | **agree** | Direct call `ec.Start(l)` at `api/api.go:340`; `api.API` is started from the CLI. |
+| 3 | called | mudler/edgevpn, GO-2026-6883 (echo) | **agree (human-verified)** | Direct call `ec.Start(l)` at `api/api.go:340`; `api.API` is started from the CLI. |
 | 4 | called | temporalio/sdk-go, GO-2024-2611 (protobuf) | **agree** | Direct call `c.protoUnmarshalOptions.Unmarshal(...)` at `converter/proto_json_payload_converter.go:175`; this converter is part of the SDK's default data converter. |
 | 5 | called | argoproj-labs/argocd-autopilot, GO-2024-3250 (golang-jwt) | **disagree** | Both traces need impossible dispatch: (a) `root.Execute()` runs the whole argo-cd CLI, but the args are fixed to `login`, which calls only `ParseUnverified` (not vulnerable); the trace goes through `proj role create-token` instead. (b) `fs.ReadFile` → `io.ReadAll` → `io.Reader.Read` is assumed to reach argo-cd's websocket terminal session → `jwt.ParseWithClaims`. Sound for static analysis, very likely a false positive in practice. |
 | 6 | imported_only | botlabs-gg/yagpdb, GO-2026-6355 (x/crypto/ssh) | **agree** | Only importer `viant/toolbox/cred` builds an `ssh.ClientConfig` (`Password`, `PublicKeys`, `ParsePrivateKey`); none of `Dial`, `NewClientConn`, `NewServerConn`, … |
@@ -68,6 +70,8 @@ and tick the box.
 Advisory: [GO-2026-6883](https://pkg.go.dev/vuln/GO-2026-6883), module `github.com/labstack/echo/v4`.
 Repo: mudler/edgevpn, tag v0.24.6, commit `3cdf2c6d0a020641e74d34ca885b576f3747438d`.
 
+**Status: human-verified.** Ayush checked this pair by hand on GitHub on 2026-12-11. All 5 steps matched.
+
 1. **Is the module version vulnerable?** Open
    [go.mod line 15](https://github.com/mudler/edgevpn/blob/3cdf2c6d0a020641e74d34ca885b576f3747438d/go.mod#L15):
    it says `github.com/labstack/echo/v4 v4.10.2`. On the advisory page, the fix is in v4.16.0, and v4.10.2 is older. ☐
@@ -84,7 +88,7 @@ Repo: mudler/edgevpn, tag v0.24.6, commit `3cdf2c6d0a020641e74d34ca885b576f37474
    [cmd/main.go line 218](https://github.com/mudler/edgevpn/blob/3cdf2c6d0a020641e74d34ca885b576f3747438d/cmd/main.go#L218):
    `go api.API(ctx, c.String("api-listen"), ...)`. So the program starts the API server. ☐
 
-Expected conclusion: **called is correct.**
+Expected conclusion: **called is correct.** (Confirmed by Ayush, 2026-12-11.)
 
 ### Pair B: `called`, temporal SDK calls vulnerable protojson (2-frame trace)
 
