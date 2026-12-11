@@ -1,8 +1,6 @@
 """Code index (tools/reachindex + vulnsieve.agent.index) and the agent's task grouping. No LLM, no network."""
 
 import inspect
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -65,15 +63,8 @@ def test_agent_task_code_never_reads_labels():
 # --------------------------------------------------------------------------- the Go tool on a fixture module
 
 @pytest.fixture(scope="module")
-def ix(tmp_path_factory):
-    if shutil.which("go") is None:
-        pytest.skip("Go not installed")
-    try:
-        I.build_tool()
-    except subprocess.CalledProcessError as e:
-        pytest.skip(f"cannot build reachindex offline: {e.stderr[-200:]}")
-    db = I.build_index(FIX, tmp_path_factory.mktemp("idx") / "agentmod.sqlite")
-    return I.CodeIndex(db)
+def ix(agentmod_index):
+    return agentmod_index
 
 
 def one(ix, pkg, name):

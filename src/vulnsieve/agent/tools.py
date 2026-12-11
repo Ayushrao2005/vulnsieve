@@ -1,0 +1,296 @@
+"""The agent's READ-ONLY tools, and the sandbox they run in.
+
+Every tool answers ONE local step from the code index (vulnsieve.agent.index) or reads a small piece of
+a source file. No tool writes anything, runs any command, or touches the network. Following a chain of
+callers back to an entry point is the LLM's job.
+
+Sandbox rules (all paths the LLM sees or sends are LOGICAL: repo:..., mod:..., std:...):
+  - a path must start with repo:, mod: or std: and is resolved under that root only;
+  - no absolute paths, drive letters, backslashes, NUL bytes or '..' parts; after resolving (which
+    follows symlinks) the file must still be inside its root, so the project's .env can't be reached;
+  - only regular text files up to MAX_FILE_BYTES; at most MAX_READ_LINES lines per read;
+  - every tool result is capped at MAX_RESULT_BYTES; search is literal text (no regex, no slow patterns).
+
+Tool output is repo-derived and UNTRUSTED (function names, file text). The agent loop wraps it in
+random delimiters before the LLM sees it; tools return plain text.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from vulnsieve.agent.index import CodeIndex
+
+MAX_RESULT_BYTES = 8000
+MAX_READ_LINES = 80
+MAX_FILE_BYTES = 2_000_000
+MAX_LIST = 40
+MAX_SEARCH_HITS = 50
+MAX_SEARCH_FILES = 20_000
+MAX_ARG_LEN = 300
+PREFIXES = ("repo", "mod", "std")
+_BAD_PATH = re.compile(r"(^|/)\.\.(/|$)|\\|\x00|^[A-Za-z]:|^/|//")
+
+
+class ToolError(Exception):
+    """A refused or invalid tool call. Its message is safe to show to the LLM (no machine paths)."""
+
+
+# --------------------------------------------------------------------------- sandbox
+
+@dataclass
+class Sandbox:
+    roots: dict[str, Path]  # "repo"/"mod"/"std" -> directory
+
+    def __post_init__(self):
+        self.roots = {k: Path(v).resolve() for k, v in self.roots.items()}
+
+    def resolve(self, logical: str) -> Path:
+        if not isinstance(logical, str) or len(logical) > MAX_ARG_LEN:
+            raise ToolError("path must be a short string like repo:cmd/main.go")
+        prefix, sep, rel = logical.partition(":")
+        if not sep or prefix not in self.roots:
+            raise ToolError("path must start with repo:, mod: or std:")
+        if not rel or _BAD_PATH.search(rel):
+            raise ToolError("path refused: no '..', absolute paths, drive letters or backslashes")
+        root = self.roots[prefix]
+        try:
+            p = (root / rel).resolve(strict=True)
+        except (OSError, RuntimeError):
+            raise ToolError("file not found") from None
+        if not p.is_relative_to(root):
+            raise ToolError("path refused: outside the sandbox")
+        if not p.is_file():
+            raise ToolError("not a regular file")
+        if p.stat().st_size > MAX_FILE_BYTES:
+            raise ToolError("file too large to read")
+        return p
+
+    def read_lines(self, logical: str) -> list[str]:
+        p = self.resolve(logical)
+        data = p.read_bytes()
+        if b"\x00" in data[:8192]:
+            raise ToolError("binary file refused")
+        return data.decode("utf-8", errors="replace").splitlines()
+
+
+def cap(text: str, limit: int = MAX_RESULT_BYTES) -> str:
+    b = text.encode("utf-8")
+    if len(b) <= limit:
+        return text
+    cut = b[:limit].decode("utf-8", errors="ignore")
+    cut = cut[: cut.rfind("\n")] if "\n" in cut else cut
+    return cut + f"\n[truncated: {len(b) - len(cut.encode('utf-8'))} more bytes]"
+
+
+# --------------------------------------------------------------------------- tool specs (shown to the LLM)
+
+def _p(**props: dict) -> dict:
+    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+
+
+_S = {"type": "string"}
+_I = {"type": "integer"}
+
+TOOL_SPECS: list[dict[str, Any]] = [
+    {"name": "function_info",
+     "description": "Location, body span and entry-point status of a function. name is F, T.M (method) or F$1 (closure).",
+     "parameters": _p(package=_S, name=_S)},
+    {"name": "callers",
+     "description": "Who can call this function: static call sites, interface calls that may dispatch to it "
+                    "(for methods), and places where it is used as a value (callbacks). One step only.",
+     "parameters": _p(package=_S, name=_S)},
+    {"name": "implementations",
+     "description": "Concrete types that implement an interface (full name like net.Listener or "
+                    "golang.org/x/pkg.Iface) and are converted to an interface somewhere in the build.",
+     "parameters": _p(interface=_S)},
+    {"name": "conversions",
+     "description": "Where a concrete type (full name like golang.org/x/pkg.T) becomes an interface value.",
+     "parameters": _p(type=_S)},
+    {"name": "entry_points",
+     "description": "Entry points of the repo in a package (main/init in main packages; init and exported "
+                    "functions in other packages of the repo). Empty package = list main packages' entries first.",
+     "parameters": _p(package=_S)},
+    {"name": "read_file",
+     "description": f"Read lines start..end (max {MAX_READ_LINES}) of a file. path is repo:..., mod:... or std:...",
+     "parameters": _p(path=_S, start=_I, end=_I)},
+    {"name": "search_code",
+     "description": f"Literal text search (not regex) in the build's Go files; max {MAX_SEARCH_HITS} hits. "
+                    "path_prefix limits it, e.g. repo: or repo:cmd/ (empty = all).",
+     "parameters": _p(text=_S, path_prefix=_S)},
+]
+TOOL_NAMES = [t["name"] for t in TOOL_SPECS]
+
+
+# --------------------------------------------------------------------------- the tools
+
+def _loc(r: dict[str, Any]) -> str:
+    return f"{r['path']}:{r['line']}" if r.get("path") else "(no source position)"
+
+
+def _fn_label(r: dict[str, Any]) -> str:
+    return f"{r['pkg']}.{r['name']}"
+
+
+@dataclass
+class Toolbox:
+    index: CodeIndex
+    sandbox: Sandbox
+    _files: list[str] | None = field(default=None, repr=False)
+
+    # ---- dispatch
+    def call(self, name: str, args: Any) -> str:
+        """Run one tool. Never raises: errors come back as text for the LLM."""
+        try:
+            fn: Callable[..., str] | None = getattr(self, f"t_{name}", None) if name in TOOL_NAMES else None
+            if fn is None:
+                raise ToolError(f"unknown tool {str(name)[:40]!r}; tools: {', '.join(TOOL_NAMES)}")
+            if not isinstance(args, dict):
+                raise ToolError("arguments must be a JSON object")
+            spec = next(t for t in TOOL_SPECS if t["name"] == name)["parameters"]
+            clean = {}
+            for k, sch in spec["properties"].items():
+                v = args.get(k, "" if sch["type"] == "string" else None)
+                if sch["type"] == "string":
+                    if not isinstance(v, str) or len(v) > MAX_ARG_LEN:
+                        raise ToolError(f"argument {k} must be a string of at most {MAX_ARG_LEN} characters")
+                else:
+                    if isinstance(v, bool) or not isinstance(v, int):
+                        raise ToolError(f"argument {k} must be an integer")
+                clean[k] = v
+            return cap(fn(**clean))
+        except ToolError as e:
+            return f"error: {e}"
+        except Exception as e:  # noqa: BLE001 - never leak a traceback or machine path
+            return f"error: tool failed ({type(e).__name__})"
+
+    def _resolve_fn(self, package: str, name: str) -> list[dict[str, Any]]:
+        fns = self.index.find_fn(package, name)
+        if not fns:
+            raise ToolError(f"no function {name!r} in package {package!r} in this build")
+        return fns
+
+    # ---- tools
+    def t_function_info(self, package: str, name: str) -> str:
+        out = []
+        for f in self._resolve_fn(package, name):
+            par = self.index.fn(f["parent"]) if f["parent"] else None
+            out.append(f"{_fn_label(f)} at {_loc(f)}" + (f"-{f['end_line']}" if f["end_line"] else "")
+                       + f" | entry_point={'yes' if f['entry'] else 'no'}"
+                       + f" | repo_package={'yes' if f['root'] else 'no'}"
+                       + (f" | closure inside {_fn_label(par)}" if par else ""))
+        return "\n".join(out)
+
+    def t_callers(self, package: str, name: str) -> str:
+        lines = []
+        for f in self._resolve_fn(package, name):
+            st = self.index.callers(f["id"])
+            vr = self.index.value_refs(f["id"])
+            ic = self.dispatching_iface_calls(f)
+            lines.append(f"callers of {_fn_label(f)}:")
+            lines += self._section("static calls", st, lambda r: f"{_fn_label(r)} at {_loc(r)}"
+                                   + (" [ENTRY POINT]" if r["entry"] else ""))
+            lines += self._section("interface calls that may dispatch here", ic,
+                                   lambda r: f"{_fn_label(r)} calls {r['iface']}.{r['method']} at {_loc(r)}"
+                                   + (" [ENTRY POINT]" if r["entry"] else ""))
+            lines += self._section("used as a value (callback, stored, closure)", vr,
+                                   lambda r: f"{_fn_label(r)} at {_loc(r)}" + (" [ENTRY POINT]" if r["entry"] else ""))
+            if f["parent"]:
+                par = self.index.fn(f["parent"])
+                lines.append(f"  note: closure created inside {_fn_label(par)} (see 'used as a value' / its callers)")
+        return "\n".join(lines)
+
+    def dispatching_iface_calls(self, f: dict[str, Any]) -> list[dict[str, Any]]:
+        """For a method T.M: calls of M on an interface that T or *T implements (per the impl table)."""
+        if "." not in f["name"] or "$" in f["name"]:
+            return []
+        tname, method = f["name"].rsplit(".", 1)
+        full = f"{f['pkg']}.{tname}"
+        return self.index.q(
+            "SELECT DISTINCT i.iface, i.method, i.path, i.line, fn.* FROM impl m "
+            "JOIN icall i ON i.iface = m.iface AND i.method = ? "
+            "JOIN fn ON fn.id = i.src WHERE m.type IN (?, ?) ORDER BY i.path, i.line",
+            (method, full, "*" + full))
+
+    @staticmethod
+    def _section(title: str, rows: list[dict[str, Any]], fmt: Callable[[dict[str, Any]], str]) -> list[str]:
+        if not rows:
+            return [f"  {title}: none"]
+        out = [f"  {title} ({len(rows)}):"] + [f"   - {fmt(r)}" for r in rows[:MAX_LIST]]
+        if len(rows) > MAX_LIST:
+            out.append(f"   ... {len(rows) - MAX_LIST} more not shown")
+        return out
+
+    def t_implementations(self, interface: str) -> str:
+        ts = self.index.implementations(interface)
+        if not ts:
+            return f"no implementing types recorded for {interface!r} (it may never be called through, or the name is not exact)"
+        return "\n".join([f"types implementing {interface} ({len(ts)}):"] + [f" - {t}" for t in ts[:MAX_LIST]]
+                         + ([f" ... {len(ts) - MAX_LIST} more"] if len(ts) > MAX_LIST else []))
+
+    def t_conversions(self, type: str) -> str:  # noqa: A002 - matches the tool schema
+        rows = self.index.conversions(type)
+        return "\n".join(self._section(f"places where {type} becomes an interface value", rows,
+                                       lambda r: f"to {r['iface']} in {_fn_label(r)} at {_loc(r)}"
+                                       + (" [ENTRY POINT]" if r["entry"] else "")))
+
+    def t_entry_points(self, package: str) -> str:
+        if package:
+            rows = self.index.q("SELECT * FROM fn WHERE entry=1 AND pkg=? ORDER BY name", (package,))
+        else:
+            rows = self.index.entry_points()
+        if not rows:
+            return f"no entry points in {package!r}" if package else "no entry points"
+        return "\n".join(self._section("entry points", rows, lambda r: f"{_fn_label(r)} at {_loc(r)}"))
+
+    def t_read_file(self, path: str, start: int, end: int) -> str:
+        lines = self.sandbox.read_lines(path)
+        start = max(1, start)
+        end = min(len(lines), end, start + MAX_READ_LINES - 1)
+        if start > len(lines):
+            raise ToolError(f"file has only {len(lines)} lines")
+        body = "\n".join(f"{i:5d}  {lines[i - 1][:300]}" for i in range(start, end + 1))
+        return f"{path} lines {start}-{end} of {len(lines)}:\n{body}"
+
+    def build_files(self) -> list[str]:
+        if self._files is None:
+            self._files = [r["path"] for r in self.index.q(
+                "SELECT DISTINCT path FROM fn WHERE path != '' AND path NOT LIKE '?:%' ORDER BY path")][:MAX_SEARCH_FILES]
+        return self._files
+
+    def t_search_code(self, text: str, path_prefix: str) -> str:
+        if len(text) < 3:
+            raise ToolError("search text must be at least 3 characters")
+        hits, n_files = [], 0
+        for path in self.build_files():
+            if path_prefix and not path.startswith(path_prefix):
+                continue
+            n_files += 1
+            try:
+                lines = self.sandbox.read_lines(path)
+            except ToolError:
+                continue
+            for i, ln in enumerate(lines, 1):
+                if text in ln:
+                    hits.append(f"{path}:{i}: {ln.strip()[:200]}")
+                    if len(hits) >= MAX_SEARCH_HITS:
+                        return "\n".join(hits + [f"[stopped at {MAX_SEARCH_HITS} hits; narrow path_prefix]"])
+        return "\n".join(hits) if hits else f"no matches in {n_files} files"
+
+
+def tool_specs_json() -> str:
+    return json.dumps(TOOL_SPECS, sort_keys=True)
+
+
+def toolbox_for_repo(repo: str, sha: str) -> Toolbox:
+    """Toolbox over a real Phase 1 clone: sandbox roots = the clone, the Go module cache, GOROOT/src."""
+    from vulnsieve.agent.index import build_repo_index, goroot
+    from vulnsieve.job2.baselines import clone_dir
+    from vulnsieve.job2.env import GOMODCACHE
+
+    idx = CodeIndex(build_repo_index(repo, sha))
+    return Toolbox(idx, Sandbox({"repo": clone_dir(repo), "mod": GOMODCACHE, "std": goroot() / "src"}))
