@@ -108,8 +108,7 @@ def test_called_with_wrong_chain_stays_called_but_is_flagged(tmp_path, tb):
 @pytest.mark.parametrize("a2,cause", [
     (ans("A2", "not_called", 0.9, items={}), "unaccounted_items"),
     (ans("A2", "not_called", 0.9, items={"A2-S1": "   "}), "unaccounted_items"),
-    (ans("A2", "not_called", 0.9, [{"function": "example.com/vulndep/lib.neverCalled", "path": "repo:vulndep/lib/lib.go",
-                                    "line": 3}], {"A2-S1": "x"}), "bad_evidence"),  # line 3 is not inside neverCalled
+    (ans("A2", "not_called", 0.9, ["example.com/vulndep/lib.neverCalledX"], {"A2-S1": "x"}), "bad_evidence"),
     (ans("A2", "not_called", 0.9, [{"function": "made.up/pkg.Func", "path": "repo:nope.go", "line": 1}],
          {"A2-S1": "x"}), "bad_evidence"),
 ])
@@ -165,7 +164,7 @@ def test_llm_call_cap_forces_answer_without_tools(tmp_path, tb):
     r = AG.run_session(GROUP, tb, llm, cfg(max_llm_calls=4), SALT)
     assert r.llm_calls == 3 and r.answer_now_used and r.answer_now_reason == "reply_cap"
     assert fc.requests[-1]["tools"] == [] and fc.requests[-1]["messages"][-1]["content"] == PR.ANSWER_NOW
-    assert AG.SessionConfig().answer_at == 7  # real runs: answer asked at reply 7 of 8
+    assert AG.SessionConfig().answer_at == 9  # p3 real runs: answer asked at reply 9 of 10
 
 
 def test_reserved_reply_repairs_an_invalid_answer_at_answer_now(tmp_path, tb):

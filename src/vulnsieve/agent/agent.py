@@ -35,7 +35,7 @@ from vulnsieve.agent.llm import (BudgetStop, DailyQuotaExhausted, LLMError, Mode
 from vulnsieve.agent.packet import AdvisoryPacket, build_packet, render_packet
 from vulnsieve.agent.tools import TOOL_SPECS, Toolbox
 from vulnsieve.agent.verify import (AnswerError, Decision, check_evidence, decide, extract_json, fallback,
-                                    validate_answers)
+                                    first_json_object, validate_answers)
 
 RUN_STOPPERS = (BudgetStop, DailyQuotaExhausted, ModelChanged)
 ELIDED = "[older tool result removed to fit the context limit; call the tool again if you still need it]"
@@ -43,8 +43,8 @@ ELIDED = "[older tool result removed to fit the context limit; call the tool aga
 
 @dataclass
 class SessionConfig:
-    max_llm_calls: int = 8
-    max_tool_calls: int = 25
+    max_llm_calls: int = 10
+    max_tool_calls: int = 30
     max_output_tokens: int = 4096
     context_tokens: int = 60_000  # per request (Groq free tier needs far less: 8K TPM)
     reserve_replies: int = 1  # p2: ANSWER_NOW comes this many replies before the last (room for one repair)
@@ -67,7 +67,8 @@ class SessionResult:
     latency_s: float = 0.0
     cache_hits: int = 0
     broken_tool_calls: int = 0  # bad JSON arguments or unknown tool
-    tool_errors: int = 0  # other tool calls whose result was an error (bad name, missing file, ...)
+    tool_errors: int = 0  # other tool calls whose result had an error (bad name, missing file, ...); for a batched
+    # call (p3: several functions in one call) it counts once if any of its names failed
     tool_replies: int = 0  # replies that contained tool calls (tool_calls / tool_replies = calls per reply)
     alias_keys_used: int = 0  # answers keyed by the advisory ID instead of A1.. (accepted from p2)
     invalid_json_first: int = 0  # final replies that were not valid JSON at the first try
@@ -108,20 +109,13 @@ def fit_context(messages: list[dict[str, Any]], limit: int) -> int:
     return n
 
 
-def _load_json(text: str | None) -> Any:
-    t = (text or "").strip()
-    m = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", t, flags=re.S)
-    if m:
-        t = m.group(1)
-    try:
-        return json.loads(t)
-    except ValueError:
-        return None
-
-
 def parse_text_tool_calls(text: str | None, start_id: int = 0) -> list[dict[str, Any]] | None:
-    """TEXT_TOOLS protocol: {"tool_calls": [{"name": ..., "args": {...}}]} -> neutral tool calls, else None."""
-    obj = _load_json(text)
+    """TEXT_TOOLS protocol: {"tool_calls": [{"name": ..., "args": {...}}]} -> neutral tool calls, else None.
+    p3: only the FIRST complete JSON object of the reply is read; anything after it is ignored."""
+    try:
+        obj = first_json_object(text or "")
+    except ValueError:
+        obj = None
     if not isinstance(obj, dict) or not isinstance(obj.get("tool_calls"), list) or "answers" in obj:
         return None
     calls = []
@@ -221,13 +215,13 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
                 out = toolbox.call(c["name"], c["args"])
                 if out.startswith("error: unknown tool"):
                     res.broken_tool_calls += 1
-                elif out.startswith("error:"):
+                elif out.startswith("error:") or "\nerror: " in out:
                     res.tool_errors += 1
             outs.append((c, out))
         return outs
 
     def parse_answer(text: str | None) -> dict[str, dict[str, Any]]:
-        obj = extract_json(text)
+        obj = extract_json(text, first_object=res.text_protocol)
         got = validate_answers(obj, keys, aliases)
         res.alias_keys_used += sum(1 for a in obj["answers"] if isinstance(a, dict) and a.get("advisory") in aliases)
         return got
@@ -294,7 +288,7 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
                 messages.append({"role": "user", "content": PR.chain_repair(problems, next_nonce())})
                 r2 = call(tools_on=False)
                 try:
-                    fixed = validate_answers(extract_json(r2.text), keys, aliases)
+                    fixed = validate_answers(extract_json(r2.text, first_object=res.text_protocol), keys, aliases)
                 except AnswerError:
                     fixed = {}
                 for k in problems:

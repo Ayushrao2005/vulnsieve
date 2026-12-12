@@ -32,7 +32,7 @@ from vulnsieve import PROJECT_ROOT
 from vulnsieve.agent import prompt as PR
 from vulnsieve.agent.agent import RUN_STOPPERS, SessionConfig, run_session
 from vulnsieve.agent.limits import LIMITS_DATE, limits_for
-from vulnsieve.agent.llm import make_metered
+from vulnsieve.agent.llm import REASONING_EFFORT, make_metered
 from vulnsieve.agent.packet import build_packet, render_packet
 from vulnsieve.agent.tasks import MAX_ADVISORIES_PER_SESSION, view_b_groups
 from vulnsieve.job2 import DATA_JOB2
@@ -50,10 +50,11 @@ PILOT2_SEED = 20261212
 PROVIDER = {"gemini-3.5-flash-lite": "gemini", "openai/gpt-oss-120b": "groq", "qwen/qwen3.8-27b": "groq"}
 # Per-model session settings. Groq free tier: 8K tokens per minute, and one request may not exceed it.
 CONFIGS = {
-    "gemini": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=4096, context_tokens=60_000),
+    # p3: 10 replies / 30 tool calls (100% of p2 pilot sessions hit the 8-reply cap); answer asked at reply 9.
+    "gemini": SessionConfig(max_llm_calls=10, max_tool_calls=30, max_output_tokens=4096, context_tokens=60_000),
     # Groq: one request may not exceed 8K tokens (input + max output). The gemini pilot measured real tokens
     # = 1.46 x our chars/4 estimate, so 4,400 estimated ~ 6,400 real input + 1,536 output ~ 7,900.
-    "groq": SessionConfig(max_llm_calls=8, max_tool_calls=25, max_output_tokens=1536, context_tokens=4_400),
+    "groq": SessionConfig(max_llm_calls=10, max_tool_calls=30, max_output_tokens=1536, context_tokens=4_400),
 }
 # gpt-oss comparison subset (approved 2026-12-11): one-advisory sessions whose packet is <= 2,500 tokens;
 # a seeded sample of 20 of them; its pilot = the first 5 of that seeded order (so they count toward the 20).
@@ -183,7 +184,7 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
     meta_path = rdir / "run_meta.json"
     meta = {"run_id": run_id, "split": "dev", "provider": provider, "model_requested": model,
             "prompt_version": PR.PROMPT_VERSION, "prompt_sha256": PR.prompt_sha256(), "session_config": cfg.__dict__,
-            "answer_now_at_reply": cfg.answer_at,
+            "answer_now_at_reply": cfg.answer_at, "reasoning_effort": REASONING_EFFORT.get(model) if provider == "groq" else None,
             "max_advisories_per_session": 1 if which in SUBSET_MODES else MAX_ADVISORIES_PER_SESSION, "groups": which,
             "pilot_seed": seed_of(which), "group_ids": [g["group_id"] for g in groups],
             "limits_date": LIMITS_DATE, "git": git_state(),

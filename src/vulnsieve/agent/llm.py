@@ -44,6 +44,9 @@ TIMEOUT_S = 120
 MAX_ATTEMPTS = 6
 MAX_WAIT_S = 120
 TEMPERATURE = 0.0
+# p3: Groq's gpt-oss models accept reasoning_effort low/medium/high (console.groq.com/docs/api-reference#chat-create,
+# read 2026-12-12; that page says medium is the default, the reasoning page disagrees). Set explicitly and recorded.
+REASONING_EFFORT = {"openai/gpt-oss-120b": "medium", "openai/gpt-oss-20b": "medium"}
 
 
 # --------------------------------------------------------------------------- errors
@@ -207,6 +210,7 @@ class GroqClient:
     api_key: str = field(repr=False)
     post: Callable[..., Any] = requests.post
     provider: str = "groq"
+    reasoning_effort: str | None = None
 
     def request_body(self, messages: list[dict], tools: list[dict], max_tokens: int) -> dict[str, Any]:
         msgs = []
@@ -224,6 +228,8 @@ class GroqClient:
                 msgs.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
         body: dict[str, Any] = {"model": self.model, "messages": msgs, "temperature": TEMPERATURE,
                                 "max_completion_tokens": max_tokens}
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
         if tools:
             body["tools"] = [{"type": "function", "function": t} for t in tools]
             body["tool_choice"] = "auto"
@@ -568,7 +574,9 @@ def make_client(provider: str, model: str, post: Callable[..., Any] = requests.p
     key = load_keys()[provider]
     if not key:
         raise LLMError(f"{provider} key not set in .env")
-    return {"groq": GroqClient, "gemini": GeminiClient}[provider](model=model, api_key=key, post=post)
+    if provider == "groq":
+        return GroqClient(model=model, api_key=key, post=post, reasoning_effort=REASONING_EFFORT.get(model))
+    return GeminiClient(model=model, api_key=key, post=post)
 
 
 def make_metered(provider: str, model: str, run_dir: Path, cache_dir: Path, budget_path: Path,

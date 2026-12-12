@@ -17,6 +17,7 @@ random delimiters before the LLM sees it; tools return plain text.
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 from dataclasses import dataclass, field
@@ -32,6 +33,8 @@ MAX_LIST = 40
 MAX_SEARCH_HITS = 50
 MAX_SEARCH_FILES = 20_000
 MAX_ARG_LEN = 300
+MAX_BATCH = 10  # p3: function_info / callers take up to this many functions per call
+MAX_SUGGEST = 5
 PREFIXES = ("repo", "mod", "std")
 _BAD_PATH = re.compile(r"(^|/)\.\.(/|$)|\\|\x00|^[A-Za-z]:|^/|//")
 
@@ -95,16 +98,18 @@ def _p(**props: dict) -> dict:
 
 _S = {"type": "string"}
 _I = {"type": "integer"}
+_FNS = {"type": "array", "items": {"type": "string"},
+        "description": f"up to {MAX_BATCH} full function names: package/path.F, package/path.T.M or package/path.F$1"}
 
 TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "function_info",
-     "description": "Location, body span and entry-point status of a function. name is F, T.M (method) or F$1 (closure); "
-                    "the full form package/path.Name is also accepted.",
-     "parameters": _p(package=_S, name=_S)},
+     "description": f"Location, body span and entry-point status of up to {MAX_BATCH} functions in one call.",
+     "parameters": _p(functions=_FNS)},
     {"name": "callers",
-     "description": "Who can call this function: static call sites, interface calls that may dispatch to it "
-                    "(for methods), and places where it is used as a value (callbacks). One step only.",
-     "parameters": _p(package=_S, name=_S)},
+     "description": f"For up to {MAX_BATCH} functions in one call: who can call each one: static call sites, interface "
+                    "calls that may dispatch to it (for methods), and places where it is used as a value (callbacks). "
+                    "One step only.",
+     "parameters": _p(functions=_FNS)},
     {"name": "implementations",
      "description": "Concrete types that implement an interface (full name like net.Listener or "
                     "golang.org/x/pkg.Iface) and are converted to an interface somewhere in the build.",
@@ -142,6 +147,19 @@ def split_full_name(package: str, name: str) -> tuple[str, str]:
     return package, name
 
 
+def resolve_full_name(index: CodeIndex, full: str) -> list[dict[str, Any]]:
+    """Functions named "package/path.Name" (Name may be T.M or F$1). The last path segment may itself contain dots
+    (gopkg.in/yaml.v3), so every '.' after the last '/' is tried as the package/name boundary."""
+    slash = full.rfind("/")
+    i = full.find(".", slash + 1)
+    while 0 < i < len(full) - 1:
+        fns = index.find_fn(full[:i], full[i + 1:])
+        if fns:
+            return fns
+        i = full.find(".", i + 1)
+    return []
+
+
 def _loc(r: dict[str, Any]) -> str:
     return f"{r['path']}:{r['line']}" if r.get("path") else "(no source position)"
 
@@ -166,10 +184,20 @@ class Toolbox:
             if not isinstance(args, dict):
                 raise ToolError("arguments must be a JSON object")
             spec = next(t for t in TOOL_SPECS if t["name"] == name)["parameters"]
+            if "functions" in spec["properties"] and "functions" not in args and ("name" in args or "package" in args):
+                args = {"functions": [self._legacy_name(args.get("package", ""), args.get("name", ""))]}
             clean = {}
             for k, sch in spec["properties"].items():
-                v = args.get(k, "" if sch["type"] == "string" else None)
-                if sch["type"] == "string":
+                v = args.get(k, [] if sch["type"] == "array" else "" if sch["type"] == "string" else None)
+                if sch["type"] == "array":
+                    if isinstance(v, str):
+                        v = [v]
+                    if not isinstance(v, list) or not v or not all(isinstance(x, str) and 0 < len(x) <= MAX_ARG_LEN for x in v):
+                        raise ToolError(f"argument {k} must be a non-empty list of names (strings of at most "
+                                        f"{MAX_ARG_LEN} characters)")
+                    if len(v) > MAX_BATCH:
+                        raise ToolError(f"argument {k}: at most {MAX_BATCH} names per call")
+                elif sch["type"] == "string":
                     if not isinstance(v, str) or len(v) > MAX_ARG_LEN:
                         raise ToolError(f"argument {k} must be a string of at most {MAX_ARG_LEN} characters")
                 else:
@@ -182,23 +210,68 @@ class Toolbox:
         except Exception as e:  # noqa: BLE001 - never leak a traceback or machine path
             return f"error: tool failed ({type(e).__name__})"
 
-    def _resolve_fn(self, package: str, name: str) -> list[dict[str, Any]]:
-        """Accepts name as "Name" / "T.M" / "F$1", or the full "package/path.Name" form (p2): an exact match is
-        tried first, then the name with a matching package prefix removed. With an empty package, the package
-        is taken from the full name (path up to the first '.' after the last '/')."""
-        fns = self.index.find_fn(package, name)
-        if not fns:
-            pkg, short = split_full_name(package, name)
-            if (pkg, short) != (package, name):
-                fns = self.index.find_fn(pkg, short)
-        if not fns:
-            raise ToolError(f"no function {name!r} in package {package!r} in this build")
-        return fns
+    @staticmethod
+    def _legacy_name(package: Any, name: Any) -> str:
+        """Old form (package, name) -> one full name (p1/p2 calls, and models that still use it)."""
+        for k, v in (("package", package), ("name", name)):
+            if not isinstance(v, str) or len(v) > MAX_ARG_LEN:
+                raise ToolError(f"argument {k} must be a string of at most {MAX_ARG_LEN} characters")
+        if not package or name.startswith(package + "."):
+            return name
+        return f"{package}.{name}"
 
-    # ---- tools
-    def t_function_info(self, package: str, name: str) -> str:
+    def resolve(self, full: str) -> list[dict[str, Any]]:
+        """One full name -> functions; raises a ToolError with helpful suggestions (p3) when there is none."""
+        fns = resolve_full_name(self.index, full)
+        if fns:
+            return fns
+        raise ToolError(f"no function {full[:120]!r} in this build" + self._suggest(full))
+
+    def _suggest(self, full: str) -> str:
+        slash = full.rfind("/")
+        dot = full.find(".", slash + 1)
+        pkg, short = (full[:dot], full[dot + 1:]) if dot > 0 else ("", full)
+        # a type name: list its methods
+        for cut in [i for i in range(len(full)) if full[i] == "." and i > slash]:
+            p, t = full[:cut], full[cut + 1:]
+            ms = self.index.q("SELECT name FROM fn WHERE pkg=? AND name LIKE ? AND name NOT LIKE '%$%' ORDER BY name LIMIT 21",
+                              (p, t.replace("%", "") + ".%"))
+            ms = [m["name"] for m in ms if m["name"].count(".") == t.count(".") + 1]
+            if ms:
+                more = " ..." if len(ms) > 20 else ""
+                return f". {full[:120]} is a type; its methods: " + ", ".join(f"{p}.{m}" for m in ms[:20]) + more
+        last = short.rsplit(".", 1)[-1].lstrip("*")
+        same = [f"{pkg}.{r['name']}" for r in self.index.q("SELECT name FROM fn WHERE pkg=?", (pkg,))] if pkg else []
+        out = difflib.get_close_matches(full, same, n=MAX_SUGGEST, cutoff=0.5)
+        if len(out) < MAX_SUGGEST and len(last) >= 3:
+            rows = self.index.q("SELECT pkg, name FROM fn WHERE name LIKE ? LIMIT 400", ("%" + last.replace("%", "") + "%",))
+            other = [f"{r['pkg']}.{r['name']}" for r in rows if f"{r['pkg']}.{r['name']}" not in out]
+            out += difflib.get_close_matches(full, other, n=MAX_SUGGEST - len(out), cutoff=0.4)
+        if not out and pkg and not same:
+            pkgs = [r["pkg"] for r in self.index.q("SELECT DISTINCT pkg FROM fn")]
+            close = difflib.get_close_matches(pkg, pkgs, n=3, cutoff=0.6)
+            return f". No package {pkg[:100]!r} in this build" + (f"; close packages: {', '.join(close)}" if close else "")
+        return (". Closest existing names: " + ", ".join(out)) if out else ""
+
+    def _batch(self, functions: list[str], one: Callable[[str], str]) -> str:
+        """Run `one` per name; a name that fails gives an 'error:' line, the others still answer."""
+        parts = []
+        for full in dict.fromkeys(functions):
+            try:
+                parts.append(one(full))
+            except ToolError as e:
+                parts.append(f"error: {e}")
+        return "\n".join(parts)
+
+    def t_function_info(self, functions: list[str]) -> str:
+        return self._batch(functions, self._function_info)
+
+    def t_callers(self, functions: list[str]) -> str:
+        return self._batch(functions, self._callers)
+
+    def _function_info(self, full: str) -> str:
         out = []
-        for f in self._resolve_fn(package, name):
+        for f in self.resolve(full):
             par = self.index.fn(f["parent"]) if f["parent"] else None
             out.append(f"{_fn_label(f)} at {_loc(f)}" + (f"-{f['end_line']}" if f["end_line"] else "")
                        + f" | entry_point={'yes' if f['entry'] else 'no'}"
@@ -206,9 +279,9 @@ class Toolbox:
                        + (f" | closure inside {_fn_label(par)}" if par else ""))
         return "\n".join(out)
 
-    def t_callers(self, package: str, name: str) -> str:
+    def _callers(self, full: str) -> str:
         lines = []
-        for f in self._resolve_fn(package, name):
+        for f in self.resolve(full):
             st = self.index.callers(f["id"])
             vr = self.index.value_refs(f["id"])
             ic = self.dispatching_iface_calls(f)

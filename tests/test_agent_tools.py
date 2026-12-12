@@ -151,7 +151,8 @@ def test_bad_calls_return_errors_not_exceptions(tb, name, args, msg):
 
 def test_every_result_is_capped(tb):
     for name in TL.TOOL_NAMES:
-        args = {"package": "", "name": "x", "interface": "error", "type": "x", "path": "std:net/net.go",
+        args = {"package": "", "functions": ["net/http.Get"] * 3 + [f"net/http.x{i}" for i in range(7)],
+                "interface": "error", "type": "x", "path": "std:net/net.go",
                 "start": 1, "end": 80, "text": "func ", "path_prefix": "std:"}
         spec = next(t for t in TL.TOOL_SPECS if t["name"] == name)
         out = tb.call(name, {k: args[k] for k in spec["parameters"]["properties"]})

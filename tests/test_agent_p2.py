@@ -95,7 +95,7 @@ def test_tool_errors_are_counted_apart_from_broken_calls(tmp_path, tb):
 def test_prompt_allows_several_tools_per_reply_and_states_answer_reply():
     s = PR.system_prompt(8, 25, 7)
     assert "SEVERAL tools in one reply" in s and "asked for the answer at reply 7" in s
-    assert PR.PROMPT_VERSION == "p2"
+    assert PR.PROMPT_VERSION in ("p2", "p3")
 
 
 def test_several_tool_calls_in_one_reply_all_run_before_the_next_reply(tmp_path, tb):
