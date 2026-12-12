@@ -9,9 +9,11 @@ Reported (DEV only):
   - views (a)/(b), slices (overall, excl. x/net+x/crypto, per module), repo-bootstrap 95% CIs;
   - paired repo bootstrap vs B1 and B2b;
   - confidence curve: agent pairs called iff score = P(called) >= t (fail-safe fallbacks have score 1.0);
-  - operating point by the FIXED rule (decided 2026-12-11): the threshold that removes the most alerts while missing
-    at most MAX_MISSED_VIEW_B `called` pairs of DEV view (b) (2% of 65 -> 1); ties -> fewer missed, then higher t.
-    It is chosen AND measured on DEV, so it is optimistic; only TEST (Phase 4) can measure it fairly;
+  - operating point. AMENDED rule (decided 2026-12-12 on DEV, before any TEST run): among thresholds missing at
+    most MAX_MISSED_VIEW_B `called` pairs of DEV view (b), the one with the HIGHEST F2; ties -> fewer missed, then
+    higher t. Reason: the original rule (2026-12-11: most alerts removed with <= 1 miss) picked t=0.05 over t=0.01,
+    trading 1 real miss for 1 extra removed alert. The original rule's result is still reported. Both are chosen
+    AND measured on DEV, so they are optimistic; only TEST (Phase 4) can measure them fairly;
   - fallback rate by cause (flag if > 30%), chain validity, hallucination rate (from evaluate.summarize);
   - comparison model vs main model on the SAME advisories (the comparison subset);
   - the agent's DEV errors (misses and false alarms) for hand analysis -> reports/job2_agent_dev_errors.json.
@@ -90,11 +92,18 @@ def curve(lines: list[dict[str, Any]], agent_keys: set[tuple], gold: list[dict[s
     return pts
 
 
-def operating_point(pts: list[dict[str, Any]]) -> dict[str, Any] | None:
-    ok = [p for p in pts if p["missed_called"] <= MAX_MISSED_VIEW_B]
+RULE_AMENDED = f"highest F2 with <= {MAX_MISSED_VIEW_B} missed called pair(s) in DEV view (b) (amended 2026-12-12)"
+RULE_ORIGINAL = f"most alerts removed with <= {MAX_MISSED_VIEW_B} missed called pair(s) in DEV view (b) (original, 2026-12-11)"
+
+
+def operating_point(pts: list[dict[str, Any]], rule: str = "amended") -> dict[str, Any] | None:
+    """rule "amended": highest F2; rule "original": most alerts removed. Both: <= MAX_MISSED_VIEW_B misses;
+    ties -> fewer missed, then higher t."""
+    ok = [p for p in pts if p["missed_called"] <= MAX_MISSED_VIEW_B and p["threshold"] != float("inf")]
     if not ok:
         return None
-    return sorted(ok, key=lambda p: (-p["alerts_removed_share"], p["missed_called"], -p["threshold"]))[0]
+    first = (lambda p: -(p["f2"] or 0.0)) if rule == "amended" else (lambda p: -p["alerts_removed_share"])
+    return sorted(ok, key=lambda p: (first(p), p["missed_called"], -p["threshold"]))[0]
 
 
 def compare_on_same(main: dict[tuple, dict], comp: dict[tuple, dict], gold: list[dict[str, Any]]) -> dict[str, Any]:
@@ -135,12 +144,17 @@ def build(main_run: str, comparison_run: str | None, allow_partial: bool = False
     lines, agent_keys = pipeline_predictions(main_dec, allow_partial)
     name = f"AGENT-{main_run}"
     pts = curve(lines, agent_keys, gold)
-    op = operating_point(pts)
+    op = operating_point(pts, "amended")
+    op_old = operating_point(pts, "original")
     methods = {m: rows_for(read_predictions(PRED_DIR / f"{m}.jsonl"), gold) for m in ("B1", "B2b")}
     methods["agent (as answered)"] = rows_for(lines, gold)
     op_lines = at_threshold(lines, agent_keys, op["threshold"]) if op else None
     if op_lines is not None:
         methods[f"agent (operating point t={op['threshold']:.2f})"] = rows_for(op_lines, gold)
+    if op_old and op and op_old["threshold"] != op["threshold"]:
+        methods[f"agent (original rule t={op_old['threshold']:.2f})"] = rows_for(
+            at_threshold(lines, agent_keys, op_old["threshold"]), gold)
+    n_conf = len({d["confidence"] for d in main_dec.values() if d["confidence"] is not None})
     scored = {m: score(r) for m, r in methods.items()}
     paired = []
     for a in [m for m in methods if m.startswith("agent")]:
@@ -153,8 +167,8 @@ def build(main_run: str, comparison_run: str | None, allow_partial: bool = False
         comp_dec = run_decisions(comparison_run)
         comp = {"run": summarize(comparison_run), "same_advisories": compare_on_same(main_dec, comp_dec, gold)}
     return {"main_run": main_run, "predictions_name": name, "lines": lines, "op_lines": op_lines,
-            "n_agent_pairs": len(agent_keys), "curve": pts, "operating_point": op,
-            "operating_rule": f"max alerts removed with <= {MAX_MISSED_VIEW_B} missed called pair(s) in DEV view (b)",
+            "n_agent_pairs": len(agent_keys), "curve": pts, "operating_point": op, "operating_point_original": op_old,
+            "operating_rule": RULE_AMENDED, "operating_rule_original": RULE_ORIGINAL, "n_confidence_values": n_conf,
             "scores": scored, "paired": paired, "summary": summ, "comparison": comp,
             "errors": errors(main_dec, gold), "fallback_flag": (summ["fallback_rate"] or 0) > FALLBACK_FLAG}
 
@@ -171,6 +185,20 @@ def render(r: dict[str, Any]) -> str:
         for sl in ("overall", "excl_xnet_xcrypto"):
             L += [f"## View ({v}), {sl.replace('_', ' ')}", ""] + main_table(r["scores"], v, sl) + [""]
     L += ["## Paired repo bootstrap (A - B, same resampled repos)", ""] + paired_table(r["paired"]) + [""]
+    L += ["**Honest reading (DEV, view b, vs B2b):**", ""]
+    for name, v, p in r["paired"]:
+        if v == "b" and name.endswith("vs B2b"):
+            f = p["f2"]
+            crosses = f["lo"] is not None and f["lo"] <= 0 <= f["hi"]
+            L.append(f"- {name}: F2 {f['diff']:+.3f} [{f['lo']:+.3f}, {f['hi']:+.3f}] -> "
+                     + ("**not significant** (the interval crosses 0)." if crosses else
+                        "the interval is above 0, but " + ("this threshold was tuned on these same DEV pairs, so "
+                                                           "this is not evidence of a real gain."
+                                                           if "operating point" in name or "original rule" in name
+                                                           else "DEV has only 8 repos with view-(b) pairs.")))
+    s_ = r["summary"]
+    L += [f"- Only {s_['called_chains_valid']} `called` evidence chains are valid: the verdicts are often right, "
+          "but the cited paths often are not.", ""]
     L += ["## Per module, view (b)", ""] + module_table(r["scores"], "b") + [""]
     L += ["## Confidence curve (view b; agent pairs called iff P(called) >= t)", "",
           "| t | Precision | Recall | F2 | Missed called | Alerts removed |", "|---|---|---|---|---|---|"]
@@ -178,9 +206,15 @@ def render(r: dict[str, Any]) -> str:
         t = "inf (agent pairs all not_called)" if p["threshold"] == float("inf") else f"{p['threshold']:.3f}"
         L.append(f"| {t} | {fmt(p['precision'])} | {fmt(p['recall'])} | {fmt(p['f2'])} | {p['missed_called']} | "
                  f"{fmt(p['alerts_removed_share'], True)} |")
-    L += ["", f"**Operating point** ({r['operating_rule']}): "
-          + (f"t = {op['threshold']:.3f}, missed {op['missed_called']}, alerts removed "
-             f"{fmt(op['alerts_removed_share'], True)}" if op else "none meets the rule") + "", ""]
+    def op_text(o):
+        return (f"t = {o['threshold']:.3f}, F2 {fmt(o['f2'])}, missed {o['missed_called']}, alerts removed "
+                f"{fmt(o['alerts_removed_share'], True)}") if o else "none meets the rule"
+    L += ["", f"**Operating point** ({r['operating_rule']}): {op_text(op)}.", "",
+          f"Original rule ({r['operating_rule_original']}): {op_text(r['operating_point_original'])}. "
+          "Amendment reason: the original rule traded one real miss for one extra removed alert.", "",
+          f"**The threshold is fragile:** the model used only {r['n_confidence_values']} different confidence values, "
+          "so the curve has few points and a small change in how the model words its confidence can move many pairs "
+          "across the threshold.", ""]
     L += ["## Reliability (measured from the run files)", "",
           f"- Sessions {s['sessions']}, advisories {s['advisories']}, LLM calls {s['calls_total']} "
           f"({s['calls_failed']} failed); replies/session mean {s['per_session']['replies'].get('mean')}, "

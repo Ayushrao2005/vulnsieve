@@ -29,8 +29,10 @@ makes such paths hard for any syntax-based method.
 The fail-safe could not catch it. The reasons are text, and `contradicts_index` only covers direct static calls
 from an entry point.
 
-At the DEV operating point (t = 0.05, i.e. a `not_called` stands only with confidence above 0.95) the two misses
-with confidence 0.9 and 0.95 become `called`. The 0.99 one (edgevpn GO-2026-6617) stays missed.
+At the DEV operating point under the amended rule (t = 0.01: a `not_called` stands only with confidence above 0.99),
+all three become `called` (0 misses). Under the original rule (t = 0.05: confidence above 0.95), the two with
+confidence 0.9 and 0.95 become `called`, and the 0.99 one (edgevpn GO-2026-6617) stays missed. Both thresholds
+were tuned on these same pairs.
 
 ## False alarms (truth `imported_only`, agent `called`): 10 of 42
 

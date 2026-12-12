@@ -613,24 +613,46 @@ Pipeline = B1 for every pair, then the agent for the pairs B1 marks `called`. 95
 | B1 | (a) all 386 pairs | 65 | 42 | 0 | 279 | 0.607 | 1.000 | 0.886 [0.757, 0.948] | 0 / 65 | 72.3% |
 | B2b | (a) | 60 | 13 | 5 | 308 | 0.822 | 0.923 | 0.901 [0.806, 0.933] | 5 / 65 | 81.1% |
 | agent, as answered | (a) | 62 | 10 | 3 | 311 | 0.861 | 0.954 | 0.934 [0.895, 0.974] | 3 / 65 | 81.3% |
-| agent, operating point (t = 0.05) | (a) | 64 | 15 | 1 | 306 | 0.810 | 0.985 | 0.944 [0.901, 0.987] | 1 / 65 | 79.5% |
+| agent, operating point (amended rule, t = 0.01) | (a) | 65 | 15 | 0 | 306 | 0.812 | 1.000 | 0.956 [0.927, 0.987] | 0 / 65 | 79.3% |
+| agent, original rule (t = 0.05) | (a) | 64 | 15 | 1 | 306 | 0.810 | 0.985 | 0.944 [0.901, 0.987] | 1 / 65 | 79.5% |
 | B1 | (b) 107 imported pairs | 65 | 42 | 0 | 0 | 0.607 | 1.000 | 0.886 [0.778, 0.942] | 0 / 65 | 0.0% |
 | B2b | (b) | 60 | 13 | 5 | 29 | 0.822 | 0.923 | 0.901 [0.818, 0.932] | 5 / 65 | 31.8% |
 | agent, as answered | (b) | 62 | 10 | 3 | 32 | 0.861 | 0.954 | 0.934 [0.896, 0.970] | 3 / 65 | 32.7% |
-| agent, operating point (t = 0.05) | (b) | 64 | 15 | 1 | 27 | 0.810 | 0.985 | 0.944 [0.901, 0.986] | 1 / 65 | 26.2% |
+| agent, operating point (amended rule, t = 0.01) | (b) | 65 | 15 | 0 | 27 | 0.812 | 1.000 | 0.956 [0.928, 0.986] | 0 / 65 | 25.2% |
+| agent, original rule (t = 0.05) | (b) | 64 | 15 | 1 | 27 | 0.810 | 0.985 | 0.944 [0.901, 0.986] | 1 / 65 | 26.2% |
 
-**Operating point** (fixed rule: remove the most alerts while missing at most 1 of the 65 DEV view-(b) `called`
-pairs): t = 0.05 on P(called). That means a `not_called` answer only stands if its confidence is above 0.95.
-It is **chosen and measured on the same DEV pairs, so it is optimistic**; only TEST (Phase 4) can measure it fairly.
+**Operating point.** The rule was amended on 2026-12-12, on DEV and before any TEST run.
+
+- **Amended rule:** among thresholds that miss at most 1 of the 65 DEV view-(b) `called` pairs, choose the one with
+  the highest F2. Ties go to fewer misses, then to the higher threshold.
+- **Original rule (2026-12-11):** remove the most alerts while missing at most 1.
+- **Reason for the amendment:** the original rule chose t = 0.05 over t = 0.01, which traded 1 real miss for 1 extra
+  removed alert.
+- **Result:** the amended rule gives t = 0.01 on P(called): a `not_called` answer only stands if its confidence is
+  above 0.99. On DEV that is 0 misses and 25.2% of view-(b) alerts removed.
+- Both thresholds are **chosen and measured on the same DEV pairs, so they are optimistic**; only TEST (Phase 4)
+  can measure them fairly.
+- **The threshold is fragile.** The model used only 6 different confidence values (0.8, 0.85, 0.9, 0.95, 0.99, 1.0),
+  so the curve has few points and a small change in how the model states confidence can move many pairs.
 
 **Paired repo bootstrap, view (b)** (A − B on the same resampled repos):
 
-- Operating point vs B1: F2 +0.058 [+0.019, +0.165], removes 26.2% more alerts [+14.4%, +49.2%], 1 more miss.
-- Operating point vs B2b: F2 +0.043 [−0.017, +0.159] (not clearly better), 4 fewer misses, removes 5.6% fewer
-  alerts [−11.7%, −0.8%].
-- As answered vs B2b: F2 +0.033 [−0.023, +0.134], 2 fewer misses.
+| A vs B | F2 diff [95% CI] | Missed-called diff | Alerts-removed diff [95% CI] |
+|---|---|---|---|
+| amended point vs B1 | +0.070 [+0.034, +0.175] | 0 | +25.2% [+13.9%, +48.8%] |
+| amended point vs B2b | +0.055 [+0.008, +0.159] | −5 | −6.5% [−12.5%, −1.3%] |
+| original-rule point vs B2b | +0.043 [−0.017, +0.159] | −4 | −5.6% [−11.7%, −0.8%] |
+| as answered vs B2b | +0.033 [−0.023, +0.134] | −2 | +0.9% [−8.2%, +9.4%] |
 
-DEV has only 8 repos with view-(b) pairs, so these intervals are wide.
+**Honest reading:**
+
+- **Against B2b, the agent's F2 gain is not significant on DEV.** As answered, and at the original rule's point, the
+  interval crosses 0.
+- At the amended point the interval is above 0, but that threshold was tuned on these same pairs. This is not
+  evidence of a real gain, and only TEST can tell.
+- DEV has only 8 repos with view-(b) pairs, so all intervals are wide.
+- **Only 22 of 69 `called` evidence chains are valid.** The verdicts are often right, but the cited paths often are
+  not.
 
 **Reliability (measured):**
 
@@ -651,6 +673,12 @@ DEV has only 8 repos with view-(b) pairs, so these intervals are wide.
   chain that passes our check but govulncheck disagrees, so a valid chain is evidence, not proof.
 - Neither chain validity nor confidence separates false alarms from true `called` answers. Requiring a valid chain
   would miss 38 real `called` pairs. The model used only 6 different confidence values.
+
+### Pre-registered rule: p3 or p4 for TEST (written before the p4 run, 2026-12-12)
+
+p4 (DEV prompt version 4 of 4, the last) replaces p3 for TEST **only if**, on DEV view (b) at its own operating
+point (amended rule), **its F2 is higher AND its missed-called count is not higher** than p3's. Otherwise p3 goes to
+TEST. p3's reference values: F2 0.956, 0 missed, at t = 0.01. Chain validity is reported but does not decide.
 
 **Comparison with gpt-oss-120b on the 20-advisory subset:** the run is still in progress, limited by Groq's
 200K tokens/day. It will be added when it completes.

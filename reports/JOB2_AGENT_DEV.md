@@ -11,7 +11,8 @@ Model `gemini-3.5-flash-lite` (reported: gemini-3.5-flash-lite), prompt p3 (sha2
 | B1 | 386 | 65 | 42 | 0 | 279 | 0.607 | 1.000 | 0.756 | 0.886 [0.757, 0.948] | 0 / 65 | 72.3% |
 | B2b | 386 | 60 | 13 | 5 | 308 | 0.822 | 0.923 | 0.870 | 0.901 [0.806, 0.933] | 5 / 65 | 81.1% |
 | agent (as answered) | 386 | 62 | 10 | 3 | 311 | 0.861 | 0.954 | 0.905 | 0.934 [0.895, 0.974] | 3 / 65 | 81.3% |
-| agent (operating point t=0.05) | 386 | 64 | 15 | 1 | 306 | 0.810 | 0.985 | 0.889 | 0.944 [0.901, 0.987] | 1 / 65 | 79.5% |
+| agent (operating point t=0.01) | 386 | 65 | 15 | 0 | 306 | 0.812 | 1.000 | 0.897 | 0.956 [0.927, 0.987] | 0 / 65 | 79.3% |
+| agent (original rule t=0.05) | 386 | 64 | 15 | 1 | 306 | 0.810 | 0.985 | 0.889 | 0.944 [0.901, 0.987] | 1 / 65 | 79.5% |
 
 ## View (a), excl xnet xcrypto
 
@@ -20,7 +21,8 @@ Model `gemini-3.5-flash-lite` (reported: gemini-3.5-flash-lite), prompt p3 (sha2
 | B1 | 98 | 41 | 16 | 0 | 41 | 0.719 | 1.000 | 0.837 | 0.928 [0.877, 0.973] | 0 / 41 | 41.8% |
 | B2b | 98 | 38 | 7 | 3 | 50 | 0.844 | 0.927 | 0.884 | 0.909 [0.806, 0.946] | 3 / 41 | 54.1% |
 | agent (as answered) | 98 | 41 | 6 | 0 | 51 | 0.872 | 1.000 | 0.932 | 0.972 [0.936, 0.994] | 0 / 41 | 52.0% |
-| agent (operating point t=0.05) | 98 | 41 | 7 | 0 | 50 | 0.854 | 1.000 | 0.921 | 0.967 [0.930, 0.994] | 0 / 41 | 51.0% |
+| agent (operating point t=0.01) | 98 | 41 | 7 | 0 | 50 | 0.854 | 1.000 | 0.921 | 0.967 [0.930, 0.994] | 0 / 41 | 51.0% |
+| agent (original rule t=0.05) | 98 | 41 | 7 | 0 | 50 | 0.854 | 1.000 | 0.921 | 0.967 [0.930, 0.994] | 0 / 41 | 51.0% |
 
 ## View (b), overall
 
@@ -29,7 +31,8 @@ Model `gemini-3.5-flash-lite` (reported: gemini-3.5-flash-lite), prompt p3 (sha2
 | B1 | 107 | 65 | 42 | 0 | 0 | 0.607 | 1.000 | 0.756 | 0.886 [0.778, 0.942] | 0 / 65 | 0.0% |
 | B2b | 107 | 60 | 13 | 5 | 29 | 0.822 | 0.923 | 0.870 | 0.901 [0.818, 0.932] | 5 / 65 | 31.8% |
 | agent (as answered) | 107 | 62 | 10 | 3 | 32 | 0.861 | 0.954 | 0.905 | 0.934 [0.896, 0.970] | 3 / 65 | 32.7% |
-| agent (operating point t=0.05) | 107 | 64 | 15 | 1 | 27 | 0.810 | 0.985 | 0.889 | 0.944 [0.901, 0.986] | 1 / 65 | 26.2% |
+| agent (operating point t=0.01) | 107 | 65 | 15 | 0 | 27 | 0.812 | 1.000 | 0.897 | 0.956 [0.928, 0.986] | 0 / 65 | 25.2% |
+| agent (original rule t=0.05) | 107 | 64 | 15 | 1 | 27 | 0.810 | 0.985 | 0.889 | 0.944 [0.901, 0.986] | 1 / 65 | 26.2% |
 
 ## View (b), excl xnet xcrypto
 
@@ -38,7 +41,8 @@ Model `gemini-3.5-flash-lite` (reported: gemini-3.5-flash-lite), prompt p3 (sha2
 | B1 | 57 | 41 | 16 | 0 | 0 | 0.719 | 1.000 | 0.837 | 0.928 [0.877, 0.973] | 0 / 41 | 0.0% |
 | B2b | 57 | 38 | 7 | 3 | 9 | 0.844 | 0.927 | 0.884 | 0.909 [0.806, 0.946] | 3 / 41 | 21.1% |
 | agent (as answered) | 57 | 41 | 6 | 0 | 10 | 0.872 | 1.000 | 0.932 | 0.972 [0.936, 0.994] | 0 / 41 | 17.5% |
-| agent (operating point t=0.05) | 57 | 41 | 7 | 0 | 9 | 0.854 | 1.000 | 0.921 | 0.967 [0.930, 0.994] | 0 / 41 | 15.8% |
+| agent (operating point t=0.01) | 57 | 41 | 7 | 0 | 9 | 0.854 | 1.000 | 0.921 | 0.967 [0.930, 0.994] | 0 / 41 | 15.8% |
+| agent (original rule t=0.05) | 57 | 41 | 7 | 0 | 9 | 0.854 | 1.000 | 0.921 | 0.967 [0.930, 0.994] | 0 / 41 | 15.8% |
 
 ## Paired repo bootstrap (A - B, same resampled repos)
 
@@ -48,37 +52,48 @@ Model `gemini-3.5-flash-lite` (reported: gemini-3.5-flash-lite), prompt p3 (sha2
 | agent (as answered) vs B1 | b | +0.048 [-0.002, +0.165] | -0.046 [-0.096, +0.000] | +3 [+0, +7] | +32.7% [+16.4%, +56.1%] | 96.8% |
 | agent (as answered) vs B2b | a | +0.033 [-0.023, +0.145] | +0.031 [-0.051, +0.156] | -2 [-7, +4] | +0.3% [-2.0%, +2.7%] | 87.5% |
 | agent (as answered) vs B2b | b | +0.033 [-0.023, +0.134] | +0.031 [-0.053, +0.150] | -2 [-6, +4] | +0.9% [-8.2%, +9.4%] | 87.5% |
-| agent (operating point t=0.05) vs B1 | a | +0.058 [+0.019, +0.188] | -0.015 [-0.041, +0.000] | +1 [+0, +3] | +7.3% [+2.9%, +14.0%] | 100.0% |
-| agent (operating point t=0.05) vs B1 | b | +0.058 [+0.019, +0.165] | -0.015 [-0.041, +0.000] | +1 [+0, +3] | +26.2% [+14.4%, +49.2%] | 100.0% |
-| agent (operating point t=0.05) vs B2b | a | +0.043 [-0.017, +0.175] | +0.062 [-0.008, +0.200] | -4 [-9, +1] | -1.6% [-2.8%, +0.0%] | 90.8% |
-| agent (operating point t=0.05) vs B2b | b | +0.043 [-0.017, +0.159] | +0.062 [-0.010, +0.188] | -4 [-9, +1] | -5.6% [-11.7%, -0.8%] | 90.2% |
+| agent (operating point t=0.01) vs B1 | a | +0.070 [+0.033, +0.191] | +0.000 [+0.000, +0.000] | +0 [+0, +0] | +7.0% [+2.8%, +13.7%] | 100.0% |
+| agent (operating point t=0.01) vs B1 | b | +0.070 [+0.034, +0.175] | +0.000 [+0.000, +0.000] | +0 [+0, +0] | +25.2% [+13.9%, +48.8%] | 100.0% |
+| agent (operating point t=0.01) vs B2b | a | +0.055 [+0.008, +0.175] | +0.077 [+0.024, +0.200] | -5 [-9, -1] | -1.8% [-3.0%, -0.3%] | 99.1% |
+| agent (operating point t=0.01) vs B2b | b | +0.055 [+0.008, +0.159] | +0.077 [+0.022, +0.188] | -5 [-9, -2] | -6.5% [-12.5%, -1.3%] | 98.8% |
+| agent (original rule t=0.05) vs B1 | a | +0.058 [+0.019, +0.188] | -0.015 [-0.041, +0.000] | +1 [+0, +3] | +7.3% [+2.9%, +14.0%] | 100.0% |
+| agent (original rule t=0.05) vs B1 | b | +0.058 [+0.019, +0.165] | -0.015 [-0.041, +0.000] | +1 [+0, +3] | +26.2% [+14.4%, +49.2%] | 100.0% |
+| agent (original rule t=0.05) vs B2b | a | +0.043 [-0.017, +0.175] | +0.062 [-0.008, +0.200] | -4 [-9, +1] | -1.6% [-2.8%, +0.0%] | 90.8% |
+| agent (original rule t=0.05) vs B2b | b | +0.043 [-0.017, +0.159] | +0.062 [-0.010, +0.188] | -4 [-9, +1] | -5.6% [-11.7%, -0.8%] | 90.2% |
+
+**Honest reading (DEV, view b, vs B2b):**
+
+- agent (as answered) vs B2b: F2 +0.033 [-0.023, +0.134] -> **not significant** (the interval crosses 0).
+- agent (operating point t=0.01) vs B2b: F2 +0.055 [+0.008, +0.159] -> the interval is above 0, but this threshold was tuned on these same DEV pairs, so this is not evidence of a real gain.
+- agent (original rule t=0.05) vs B2b: F2 +0.043 [-0.017, +0.159] -> **not significant** (the interval crosses 0).
+- Only 22/69 `called` evidence chains are valid: the verdicts are often right, but the cited paths often are not.
 
 ## Per module, view (b)
 
-| Module | Pairs | Repos | Called | B1 F2 (missed) | B2b F2 (missed) | agent (as answered) F2 (missed) | agent (operating point t=0.05) F2 (missed) |
-|---|---|---|---|---|---|---|---|
-| golang.org/x/net | 50 | 7 | 24 | 0.822 (0) | 0.887 (2) | 0.868 (3) | 0.906 (1) |
-| google.golang.org/grpc | 10 | 2 | 7 | 0.921 (0) | 0.946 (0) | 0.946 (0) | 0.946 (0) |
-| github.com/labstack/echo/v4 | 9 | 1 | 6 | 0.909 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| golang.org/x/text | 6 | 5 | 4 | 0.909 (0) | 0.909 (0) | 0.909 (0) | 0.909 (0) |
-| github.com/quic-go/quic-go | 5 | 1 | 4 | 0.952 (0) | 0.952 (0) | 0.952 (0) | 0.952 (0) |
-| github.com/gorilla/websocket | 3 | 3 | 3 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| github.com/jackc/pgx/v4 | 3 | 1 | 3 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| github.com/klauspost/compress | 3 | 3 | 3 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| github.com/ipld/go-ipld-prime | 2 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
-| github.com/jackc/pgproto3/v2 | 2 | 1 | 2 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| go.opentelemetry.io/otel | 2 | 2 | 1 | 0.833 (0) | 0.833 (0) | 1.000 (0) | 0.833 (0) |
-| google.golang.org/protobuf | 2 | 2 | 1 | 0.833 (0) | 0.833 (0) | 0.833 (0) | 0.833 (0) |
-| github.com/Azure/azure-sdk-for-go/sdk/azidentity | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| github.com/andybalholm/brotli | 1 | 1 | 1 | 1.000 (0) | n/a (1) | 1.000 (0) | 1.000 (0) |
-| github.com/moby/spdystream | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| github.com/pires/go-proxyproto | 1 | 1 | 1 | 1.000 (0) | n/a (1) | 1.000 (0) | 1.000 (0) |
-| go.mongodb.org/mongo-driver | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | 1 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
-| go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp | 1 | 1 | 1 | 1.000 (0) | n/a (1) | 1.000 (0) | 1.000 (0) |
-| go.temporal.io/api | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
-| golang.org/x/oauth2 | 1 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
-| golang.org/x/sys | 1 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| Module | Pairs | Repos | Called | B1 F2 (missed) | B2b F2 (missed) | agent (as answered) F2 (missed) | agent (operating point t=0.01) F2 (missed) | agent (original rule t=0.05) F2 (missed) |
+|---|---|---|---|---|---|---|---|---|
+| golang.org/x/net | 50 | 7 | 24 | 0.822 (0) | 0.887 (2) | 0.868 (3) | 0.938 (0) | 0.906 (1) |
+| google.golang.org/grpc | 10 | 2 | 7 | 0.921 (0) | 0.946 (0) | 0.946 (0) | 0.946 (0) | 0.946 (0) |
+| github.com/labstack/echo/v4 | 9 | 1 | 6 | 0.909 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| golang.org/x/text | 6 | 5 | 4 | 0.909 (0) | 0.909 (0) | 0.909 (0) | 0.909 (0) | 0.909 (0) |
+| github.com/quic-go/quic-go | 5 | 1 | 4 | 0.952 (0) | 0.952 (0) | 0.952 (0) | 0.952 (0) | 0.952 (0) |
+| github.com/gorilla/websocket | 3 | 3 | 3 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| github.com/jackc/pgx/v4 | 3 | 1 | 3 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| github.com/klauspost/compress | 3 | 3 | 3 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| github.com/ipld/go-ipld-prime | 2 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| github.com/jackc/pgproto3/v2 | 2 | 1 | 2 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| go.opentelemetry.io/otel | 2 | 2 | 1 | 0.833 (0) | 0.833 (0) | 1.000 (0) | 0.833 (0) | 0.833 (0) |
+| google.golang.org/protobuf | 2 | 2 | 1 | 0.833 (0) | 0.833 (0) | 0.833 (0) | 0.833 (0) | 0.833 (0) |
+| github.com/Azure/azure-sdk-for-go/sdk/azidentity | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| github.com/andybalholm/brotli | 1 | 1 | 1 | 1.000 (0) | n/a (1) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| github.com/moby/spdystream | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| github.com/pires/go-proxyproto | 1 | 1 | 1 | 1.000 (0) | n/a (1) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| go.mongodb.org/mongo-driver | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | 1 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp | 1 | 1 | 1 | 1.000 (0) | n/a (1) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| go.temporal.io/api | 1 | 1 | 1 | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) | 1.000 (0) |
+| golang.org/x/oauth2 | 1 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| golang.org/x/sys | 1 | 1 | 0 | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
 
 ## Confidence curve (view b; agent pairs called iff P(called) >= t)
 
@@ -95,7 +110,11 @@ Model `gemini-3.5-flash-lite` (reported: gemini-3.5-flash-lite), prompt p3 (sha2
 | 1.000 | 0.906 | 0.446 | 0.497 | 36 | 70.1% |
 | inf (agent pairs all not_called) | n/a | 0.000 | n/a | 65 | 100.0% |
 
-**Operating point** (max alerts removed with <= 1 missed called pair(s) in DEV view (b)): t = 0.050, missed 1, alerts removed 26.2%
+**Operating point** (highest F2 with <= 1 missed called pair(s) in DEV view (b) (amended 2026-12-12)): t = 0.010, F2 0.956, missed 0, alerts removed 25.2%.
+
+Original rule (most alerts removed with <= 1 missed called pair(s) in DEV view (b) (original, 2026-12-11)): t = 0.050, F2 0.944, missed 1, alerts removed 26.2%. Amendment reason: the original rule traded one real miss for one extra removed alert.
+
+**The threshold is fragile:** the model used only 6 different confidence values, so the curve has few points and a small change in how the model words its confidence can move many pairs across the threshold.
 
 ## Reliability (measured from the run files)
 

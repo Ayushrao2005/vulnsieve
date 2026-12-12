@@ -3,15 +3,26 @@
 from vulnsieve.agent import report as RP
 
 
-def test_operating_point_rule_max_removed_with_at_most_one_miss():
-    pts = [{"threshold": 0.2, "missed_called": 0, "alerts_removed_share": 0.10},
-           {"threshold": 0.5, "missed_called": 1, "alerts_removed_share": 0.30},
-           {"threshold": 0.6, "missed_called": 1, "alerts_removed_share": 0.30},
-           {"threshold": 0.8, "missed_called": 2, "alerts_removed_share": 0.50},
-           {"threshold": float("inf"), "missed_called": 0, "alerts_removed_share": 0.0}]
+PTS = [{"threshold": 0.0, "missed_called": 0, "alerts_removed_share": 0.00, "f2": 0.886},
+       {"threshold": 0.01, "missed_called": 0, "alerts_removed_share": 0.252, "f2": 0.956},
+       {"threshold": 0.05, "missed_called": 1, "alerts_removed_share": 0.262, "f2": 0.944},
+       {"threshold": 0.06, "missed_called": 1, "alerts_removed_share": 0.262, "f2": 0.944},
+       {"threshold": 0.1, "missed_called": 2, "alerts_removed_share": 0.299, "f2": 0.940},
+       {"threshold": float("inf"), "missed_called": 65, "alerts_removed_share": 1.0, "f2": None}]
+
+
+def test_amended_rule_highest_f2_with_at_most_one_miss():
     assert RP.MAX_MISSED_VIEW_B == 1
-    assert RP.operating_point(pts)["threshold"] == 0.6  # most removed with <= 1 miss; tie -> higher t
-    assert RP.operating_point([{"threshold": 0.5, "missed_called": 3, "alerts_removed_share": 0.4}]) is None
+    assert RP.operating_point(PTS)["threshold"] == 0.01  # the DEV p3 case: no real miss traded for one alert
+    tie = [{"threshold": 0.2, "missed_called": 1, "alerts_removed_share": 0.3, "f2": 0.9},
+           {"threshold": 0.3, "missed_called": 0, "alerts_removed_share": 0.2, "f2": 0.9},
+           {"threshold": 0.4, "missed_called": 0, "alerts_removed_share": 0.1, "f2": 0.9}]
+    assert RP.operating_point(tie)["threshold"] == 0.4  # tie on F2 -> fewer missed, then higher t
+    assert RP.operating_point([{"threshold": 0.5, "missed_called": 3, "alerts_removed_share": 0.4, "f2": 0.5}]) is None
+
+
+def test_original_rule_still_reported():
+    assert RP.operating_point(PTS, "original")["threshold"] == 0.06  # most removed with <= 1 miss; tie -> higher t
 
 
 def test_threshold_only_changes_agent_pairs():
