@@ -31,3 +31,10 @@ def test_threshold_only_changes_agent_pairs():
     out = RP.at_threshold([a, b], {("r", "c", "A", "m")}, 0.25)
     assert out[0]["prediction"] == "called" and out[1]["prediction"] == "not_called"
     assert RP.at_threshold([a], {("r", "c", "A", "m")}, 0.5)[0]["prediction"] == "not_called"
+
+
+def test_suffix_keeps_the_p3_report_names():
+    from vulnsieve.agent.report import out_names
+    assert out_names() == {"md": "JOB2_AGENT_DEV.md", "json": "job2_agent_dev.json",
+                           "errors": "job2_agent_dev_errors.json", "errors_md": "job2_agent_dev_errors.md"}
+    assert out_names("p4")["md"] == "JOB2_AGENT_DEV_p4.md" and out_names("p4")["errors"] == "job2_agent_dev_errors_p4.json"
