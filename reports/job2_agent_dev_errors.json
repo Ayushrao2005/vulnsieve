@@ -1,0 +1,670 @@
+[
+ {
+  "kind": "miss",
+  "repo": "OT-CONTAINER-KIT/redis-operator",
+  "advisory_id": "GO-2026-4918",
+  "module": "golang.org/x/net",
+  "label": "called",
+  "model_verdict": "not_called",
+  "confidence": 0.9,
+  "score": 0.09999999999999998,
+  "fallback": null,
+  "evidence": [],
+  "chain": {
+   "n_steps": 0,
+   "n_valid": 0,
+   "chain_valid": null,
+   "problems": [],
+   "sites": []
+  },
+  "reasons": {
+   "A3-I1": "net/http.RoundTripper.RoundTripper is not reachable from repository entry points"
+  }
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "gorse-io/gorse",
+  "advisory_id": "GO-2024-2611",
+  "module": "google.golang.org/protobuf",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.95,
+  "score": 0.95,
+  "fallback": null,
+  "evidence": [
+   "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerFromEndpoint",
+   "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandler",
+   "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerClient",
+   "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerClient$1",
+   "go.opentelemetry.io/proto/otlp/collector/trace/v1.request_TraceService_Export_0",
+   "github.com/grpc-ecosystem/grpc-gateway/v2/runtime.DecoderWrapper.Decode",
+   "github.com/grpc-ecosystem/grpc-gateway/v2/runtime.decodeJSONPb",
+   "google.golang.org/protobuf/encoding/protojson.UnmarshalOptions.Unmarshal"
+  ],
+  "chain": {
+   "n_steps": 8,
+   "n_valid": 8,
+   "chain_valid": false,
+   "problems": [
+    "first step go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerFromEndpoint is not an entry point of the repository"
+   ],
+   "sites": [
+    {
+     "kind": "call",
+     "path": "mod:go.opentelemetry.io/proto/otlp@v0.19.0/collector/trace/v1/trace_service.pb.gw.go",
+     "line": 122,
+     "src": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerFromEndpoint",
+     "dst": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandler"
+    },
+    {
+     "kind": "call",
+     "path": "mod:go.opentelemetry.io/proto/otlp@v0.19.0/collector/trace/v1/trace_service.pb.gw.go",
+     "line": 128,
+     "src": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandler",
+     "dst": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerClient"
+    },
+    {
+     "kind": "value",
+     "path": "mod:go.opentelemetry.io/proto/otlp@v0.19.0/collector/trace/v1/trace_service.pb.gw.go",
+     "line": 138,
+     "src": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerClient",
+     "dst": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerClient$1"
+    },
+    {
+     "kind": "call",
+     "path": "mod:go.opentelemetry.io/proto/otlp@v0.19.0/collector/trace/v1/trace_service.pb.gw.go",
+     "line": 147,
+     "src": "go.opentelemetry.io/proto/otlp/collector/trace/v1.RegisterTraceServiceHandlerClient$1",
+     "dst": "go.opentelemetry.io/proto/otlp/collector/trace/v1.request_TraceService_Export_0"
+    },
+    {
+     "kind": "interface",
+     "path": "mod:go.opentelemetry.io/proto/otlp@v0.19.0/collector/trace/v1/trace_service.pb.gw.go",
+     "line": 42,
+     "src": "go.opentelemetry.io/proto/otlp/collector/trace/v1.request_TraceService_Export_0",
+     "dst": "github.com/grpc-ecosystem/grpc-gateway/v2/runtime.DecoderWrapper.Decode"
+    },
+    {
+     "kind": "call",
+     "path": "mod:github.com/grpc-ecosystem/grpc-gateway/v2@v2.7.0/runtime/marshal_jsonpb.go",
+     "line": 193,
+     "src": "github.com/grpc-ecosystem/grpc-gateway/v2/runtime.DecoderWrapper.Decode",
+     "dst": "github.com/grpc-ecosystem/grpc-gateway/v2/runtime.decodeJSONPb"
+    },
+    {
+     "kind": "call",
+     "path": "mod:github.com/grpc-ecosystem/grpc-gateway/v2@v2.7.0/runtime/marshal_jsonpb.go",
+     "line": 227,
+     "src": "github.com/grpc-ecosystem/grpc-gateway/v2/runtime.decodeJSONPb",
+     "dst": "google.golang.org/protobuf/encoding/protojson.UnmarshalOptions.Unmarshal"
+    }
+   ]
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "gorse-io/gorse",
+  "advisory_id": "GO-2026-5026",
+  "module": "golang.org/x/net",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 1.0,
+  "score": 1.0,
+  "fallback": null,
+  "evidence": [
+   "github.com/zhenghaoz/gorse/worker.Worker.ScheduleAPIHandler",
+   "golang.org/x/net/http/httpguts.PunycodeHostPort",
+   "golang.org/x/net/idna.ToASCII"
+  ],
+  "chain": {
+   "n_steps": 3,
+   "n_valid": 3,
+   "chain_valid": false,
+   "problems": [
+    "step 1 (github.com/zhenghaoz/gorse/worker.Worker.ScheduleAPIHandler) does not call or use step 2 (golang.org/x/net/http/httpguts.PunycodeHostPort) in this build"
+   ],
+   "sites": [
+    {
+     "kind": "call",
+     "path": "mod:golang.org/x/net@v0.7.0/http/httpguts/httplex.go",
+     "line": 342,
+     "src": "golang.org/x/net/http/httpguts.PunycodeHostPort",
+     "dst": "golang.org/x/net/idna.ToASCII"
+    }
+   ]
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "gorse-io/gorse",
+  "advisory_id": "GO-2026-6610",
+  "module": "golang.org/x/net",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 1.0,
+  "score": 1.0,
+  "fallback": null,
+  "evidence": [
+   "github.com/zhenghaoz/gorse/master.Master.Serve",
+   "github.com/zhenghaoz/gorse/master.Master.Serve$1",
+   "google.golang.org/grpc.Server.Serve",
+   "google.golang.org/grpc.Server.Serve$3",
+   "google.golang.org/grpc.Server.handleRawConn",
+   "google.golang.org/grpc.Server.newHTTP2Transport",
+   "google.golang.org/grpc/internal/transport.NewServerTransport",
+   "golang.org/x/net/http2.Transport.RoundTrip"
+  ],
+  "chain": {
+   "n_steps": 8,
+   "n_valid": 8,
+   "chain_valid": false,
+   "problems": [
+    "step 7 (google.golang.org/grpc/internal/transport.NewServerTransport) does not call or use step 8 (golang.org/x/net/http2.Transport.RoundTrip) in this build"
+   ],
+   "sites": [
+    {
+     "kind": "call",
+     "path": "repo:master/master.go",
+     "line": 246,
+     "src": "github.com/zhenghaoz/gorse/master.Master.Serve",
+     "dst": "github.com/zhenghaoz/gorse/master.Master.Serve$1"
+    },
+    {
+     "kind": "call",
+     "path": "repo:master/master.go",
+     "line": 256,
+     "src": "github.com/zhenghaoz/gorse/master.Master.Serve$1",
+     "dst": "google.golang.org/grpc.Server.Serve"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.50.1/server.go",
+     "line": 864,
+     "src": "google.golang.org/grpc.Server.Serve",
+     "dst": "google.golang.org/grpc.Server.Serve$3"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.50.1/server.go",
+     "line": 865,
+     "src": "google.golang.org/grpc.Server.Serve$3",
+     "dst": "google.golang.org/grpc.Server.handleRawConn"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.50.1/server.go",
+     "line": 881,
+     "src": "google.golang.org/grpc.Server.handleRawConn",
+     "dst": "google.golang.org/grpc.Server.newHTTP2Transport"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.50.1/server.go",
+     "line": 924,
+     "src": "google.golang.org/grpc.Server.newHTTP2Transport",
+     "dst": "google.golang.org/grpc/internal/transport.NewServerTransport"
+    }
+   ]
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "miss",
+  "repo": "mudler/edgevpn",
+  "advisory_id": "GO-2024-2687",
+  "module": "golang.org/x/net",
+  "label": "called",
+  "model_verdict": "not_called",
+  "confidence": 0.95,
+  "score": 0.050000000000000044,
+  "fallback": null,
+  "evidence": [],
+  "chain": {
+   "n_steps": 0,
+   "n_valid": 0,
+   "chain_valid": null,
+   "problems": [],
+   "sites": []
+  },
+  "reasons": {
+   "A2-I1": "no repository entry point leads to error.Error interface call dispatching to vulnerable symbols",
+   "A2-I10": "no repository entry point leads to stringWriter.WriteString interface call",
+   "A2-I11": "no repository entry point leads to interface{Flush() error}.Flush interface call",
+   "A2-I12": "no repository entry point leads to interface{FlushError() error}.FlushError interface call",
+   "A2-I13": "no repository entry point leads to interface{Ping(context.Context) error}.Ping interface call",
+   "A2-I14": "no repository entry point leads to interface{SetReadDeadline(time.Time) error}.SetReadDeadline interface call",
+   "A2-I15": "no repository entry point leads to interface{SetWriteDeadline(time.Time) error}.SetWriteDeadline interface call",
+   "A2-I16": "no repository entry point leads to bisect.Writer.Write interface call",
+   "A2-I17": "no repository entry point leads to io.Closer.Close interface call",
+   "A2-I18": "no repository entry point leads to io.ReadCloser.Read interface call",
+   "A2-I19": "no repository entry point leads to io.Reader.Read interface call",
+   "A2-I2": "no repository entry point leads to io.ReadCloser.Close interface call",
+   "A2-I20": "no repository entry point leads to io.StringWriter.WriteString interface call",
+   "A2-I21": "no repository entry point leads to io.Writer.Write interface call",
+   "A2-I22": "no repository entry point leads to net/http.Flusher.Flush interface call",
+   "A2-I23": "no repository entry point leads to net/http.Pusher.Push interface call",
+   "A2-I24": "no repository entry point leads to net/http.ResponseWriter.Write interface call",
+   "A2-I25": "no repository entry point leads to net/http.RoundTripper.RoundTrip interface call",
+   "A2-I26": "no repository entry point leads to closeIdleConnectionser.CloseIdleConnections interface call",
+   "A2-I27": "no repository entry point leads to closeIdler.CloseIdleConnections interface call",
+   "A2-I28": "no repository entry point leads to pipeBuffer.Read interface call",
+   "A2-I29": "no repository entry point leads to os/signal.stringer.String interface call",
+   "A2-I3": "no repository entry point leads to net/http.ResponseWriter.WriteHeader interface call",
+   "A2-I30": "no repository entry point leads to runtime.stringer.String interface call",
+   "A2-I4": "no repository entry point leads to context.stringer.String interface call",
+   "A2-I5": "no repository entry point leads to transcriptHash.Write interface call",
+   "A2-I6": "no repository entry point leads to database/sql/driver.Pinger.Ping interface call",
+   "A2-I7": "no repository entry point leads to expvar.Var.String interface call",
+   "A2-I8": "no repository entry point leads to fmt.Stringer.String interface call",
+   "A2-I9": "no repository entry point leads to dns.Writer.Write interface call",
+   "A2-S1": "golang.org/x/net/http2/h2c.h2cHandler.ServeHTTP has no callers from any repository entry point."
+  }
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "mudler/edgevpn",
+  "advisory_id": "GO-2025-4017",
+  "module": "github.com/quic-go/quic-go",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.95,
+  "score": 0.95,
+  "fallback": null,
+  "evidence": [
+   "github.com/mudler/edgevpn/pkg/services.proxyService.ServeHTTP",
+   "github.com/quic-go/quic-go.Transport.DialEarly"
+  ],
+  "chain": {
+   "n_steps": 2,
+   "n_valid": 2,
+   "chain_valid": false,
+   "problems": [
+    "step 1 (github.com/mudler/edgevpn/pkg/services.proxyService.ServeHTTP) does not call or use step 2 (github.com/quic-go/quic-go.Transport.DialEarly) in this build"
+   ],
+   "sites": []
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "mudler/edgevpn",
+  "advisory_id": "GO-2026-5970",
+  "module": "golang.org/x/text",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.9,
+  "score": 0.9,
+  "fallback": null,
+  "evidence": [
+   "github.com/quic-go/quic-go/http3.init",
+   "golang.org/x/net/idna.init",
+   "golang.org/x/net/idna.ToASCII",
+   "golang.org/x/net/idna.validateAndMap",
+   "golang.org/x/text/unicode/norm.Form.String"
+  ],
+  "chain": {
+   "n_steps": 5,
+   "n_valid": 5,
+   "chain_valid": false,
+   "problems": [
+    "first step github.com/quic-go/quic-go/http3.init is not an entry point of the repository",
+    "step 2 (golang.org/x/net/idna.init) does not call or use step 3 (golang.org/x/net/idna.ToASCII) in this build",
+    "step 3 (golang.org/x/net/idna.ToASCII) does not call or use step 4 (golang.org/x/net/idna.validateAndMap) in this build"
+   ],
+   "sites": [
+    {
+     "kind": "call",
+     "path": "mod:github.com/quic-go/quic-go@v0.38.1/http3/client.go",
+     "line": 33,
+     "src": "github.com/quic-go/quic-go/http3.init",
+     "dst": "golang.org/x/net/idna.init"
+    },
+    {
+     "kind": "call",
+     "path": "mod:golang.org/x/net@v0.14.0/idna/idna10.0.0.go",
+     "line": 526,
+     "src": "golang.org/x/net/idna.validateAndMap",
+     "dst": "golang.org/x/text/unicode/norm.Form.String"
+    }
+   ]
+  },
+  "reasons": {
+   "A1-I1": "interface call reachable via standard library TLS",
+   "A1-I2": "interface call reachable via miekg/dns",
+   "A1-I3": "interface call reachable via internal/bisect",
+   "A1-I4": "interface call reachable via standard library bufio/scanner",
+   "A1-I5": "interface call reachable via standard library/websocket",
+   "A1-I6": "interface call reachable via standard library bufio",
+   "A1-S1": "reachable via idna functions called from quic-go and httpguts",
+   "A1-S2": "reachable via idna functions called from quic-go and httpguts",
+   "A1-S3": "reachable via idna validation",
+   "A1-S4": "reachable via idna registration validation"
+  }
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "mudler/edgevpn",
+  "advisory_id": "GO-2026-6610",
+  "module": "golang.org/x/net",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 1.0,
+  "score": 1.0,
+  "fallback": null,
+  "evidence": [
+   "github.com/mudler/edgevpn/api/client.Client.Blockchain",
+   "net/http.Client.Do",
+   "net/http.Client.do",
+   "net/http.Client.send",
+   "net/http.Transport.roundTrip",
+   "golang.org/x/net/http2.Transport.RoundTrip"
+  ],
+  "chain": {
+   "n_steps": 6,
+   "n_valid": 6,
+   "chain_valid": false,
+   "problems": [
+    "step 1 (github.com/mudler/edgevpn/api/client.Client.Blockchain) does not call or use step 2 (net/http.Client.Do) in this build",
+    "step 4 (net/http.Client.send) does not call or use step 5 (net/http.Transport.roundTrip) in this build"
+   ],
+   "sites": [
+    {
+     "kind": "call",
+     "path": "std:net/http/client.go",
+     "line": 604,
+     "src": "net/http.Client.Do",
+     "dst": "net/http.Client.do"
+    },
+    {
+     "kind": "call",
+     "path": "std:net/http/client.go",
+     "line": 745,
+     "src": "net/http.Client.do",
+     "dst": "net/http.Client.send"
+    },
+    {
+     "kind": "interface",
+     "path": "std:net/http/transport.go",
+     "line": 644,
+     "src": "net/http.Transport.roundTrip",
+     "dst": "golang.org/x/net/http2.Transport.RoundTrip"
+    }
+   ]
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "miss",
+  "repo": "mudler/edgevpn",
+  "advisory_id": "GO-2026-6617",
+  "module": "golang.org/x/net",
+  "label": "called",
+  "model_verdict": "not_called",
+  "confidence": 0.99,
+  "score": 0.010000000000000009,
+  "fallback": null,
+  "evidence": [],
+  "chain": {
+   "n_steps": 0,
+   "n_valid": 0,
+   "chain_valid": null,
+   "problems": [],
+   "sites": []
+  },
+  "reasons": {
+   "A1-I1": "type never converted to error or error is not reachable from entry points",
+   "A1-I10": "type never converted to io.StringWriter",
+   "A1-I11": "type never converted to interface{Flush() error}",
+   "A1-I12": "type never converted to interface{FlushError() error}",
+   "A1-I13": "type never converted to interface{Ping(context.Context) error}",
+   "A1-I14": "type never converted to interface{SetReadDeadline(time.Time) error}",
+   "A1-I15": "type never converted to interface{SetWriteDeadline(time.Time) error}",
+   "A1-I16": "type never converted to internal/bisect.Writer",
+   "A1-I17": "type never converted to io.Closer",
+   "A1-I18": "type never converted to io.ReadCloser",
+   "A1-I19": "type never converted to io.Reader",
+   "A1-I2": "type never converted to io.ReadCloser",
+   "A1-I20": "type never converted to io.StringWriter",
+   "A1-I21": "type never converted to io.Writer",
+   "A1-I22": "type never converted to net/http.Flusher",
+   "A1-I23": "type never converted to net/http.Pusher",
+   "A1-I24": "type never converted to net/http.ResponseWriter",
+   "A1-I25": "type never converted to net/http.RoundTripper",
+   "A1-I26": "type never converted to net/http.closeIdleConnectionser",
+   "A1-I27": "type never converted to net/http.closeIdler",
+   "A1-I28": "type never converted to net/http/internal/http2.pipeBuffer",
+   "A1-I29": "type never converted to os.signal.stringer",
+   "A1-I3": "type never converted to net/http.ResponseWriter",
+   "A1-I30": "type never converted to runtime.stringer",
+   "A1-I4": "type never converted to context.stringer",
+   "A1-I5": "type never converted to crypto/tls.transcriptHash",
+   "A1-I6": "type never converted to database/sql/driver.Pinger",
+   "A1-I7": "type never converted to expvar.Var",
+   "A1-I8": "type never converted to fmt.Stringer",
+   "A1-I9": "type never converted to github.com/miekg/dns.Writer",
+   "A1-S1": "h2c package is not used in the repository code"
+  }
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "temporalio/sdk-go",
+  "advisory_id": "GO-2023-2153",
+  "module": "google.golang.org/grpc",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.95,
+  "score": 0.95,
+  "fallback": null,
+  "evidence": [
+   "go.temporal.io/sdk/internal.namespaceClient.Close",
+   "google.golang.org/grpc.ClientConn.Close",
+   "google.golang.org/grpc.addrConn.tryAllAddrs",
+   "google.golang.org/grpc.addrConn.connect",
+   "google.golang.org/grpc.acBalancerWrapper.Connect",
+   "google.golang.org/grpc.ccBalancerWrapper.UpdateAddresses",
+   "google.golang.org/grpc.acBalancerWrapper.UpdateAddresses",
+   "google.golang.org/grpc.addrConn.updateAddrs",
+   "google.golang.org/grpc.addrConn.resetTransport",
+   "google.golang.org/grpc.addrConn.createTransport",
+   "google.golang.org/grpc.Server.newHTTP2Transport",
+   "google.golang.org/grpc/internal/transport.NewServerTransport"
+  ],
+  "chain": {
+   "n_steps": 12,
+   "n_valid": 12,
+   "chain_valid": false,
+   "problems": [
+    "step 2 (google.golang.org/grpc.ClientConn.Close) does not call or use step 3 (google.golang.org/grpc.addrConn.tryAllAddrs) in this build",
+    "step 3 (google.golang.org/grpc.addrConn.tryAllAddrs) does not call or use step 4 (google.golang.org/grpc.addrConn.connect) in this build",
+    "step 4 (google.golang.org/grpc.addrConn.connect) does not call or use step 5 (google.golang.org/grpc.acBalancerWrapper.Connect) in this build",
+    "step 5 (google.golang.org/grpc.acBalancerWrapper.Connect) does not call or use step 6 (google.golang.org/grpc.ccBalancerWrapper.UpdateAddresses) in this build",
+    "step 9 (google.golang.org/grpc.addrConn.resetTransport) does not call or use step 10 (google.golang.org/grpc.addrConn.createTransport) in this build",
+    "step 10 (google.golang.org/grpc.addrConn.createTransport) does not call or use step 11 (google.golang.org/grpc.Server.newHTTP2Transport) in this build"
+   ],
+   "sites": [
+    {
+     "kind": "interface",
+     "path": "repo:internal/internal_workflow_client.go",
+     "line": 1275,
+     "src": "go.temporal.io/sdk/internal.namespaceClient.Close",
+     "dst": "google.golang.org/grpc.ClientConn.Close"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.57.0/balancer_conn_wrappers.go",
+     "line": 351,
+     "src": "google.golang.org/grpc.ccBalancerWrapper.UpdateAddresses",
+     "dst": "google.golang.org/grpc.acBalancerWrapper.UpdateAddresses"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.57.0/balancer_conn_wrappers.go",
+     "line": 394,
+     "src": "google.golang.org/grpc.acBalancerWrapper.UpdateAddresses",
+     "dst": "google.golang.org/grpc.addrConn.updateAddrs"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.57.0/clientconn.go",
+     "line": 1065,
+     "src": "google.golang.org/grpc.addrConn.updateAddrs",
+     "dst": "google.golang.org/grpc.addrConn.resetTransport"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.57.0/server.go",
+     "line": 945,
+     "src": "google.golang.org/grpc.Server.newHTTP2Transport",
+     "dst": "google.golang.org/grpc/internal/transport.NewServerTransport"
+    }
+   ]
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "temporalio/sdk-go",
+  "advisory_id": "GO-2026-5970",
+  "module": "golang.org/x/text",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.95,
+  "score": 0.95,
+  "fallback": null,
+  "evidence": [
+   "go.temporal.io/sdk/converter.init",
+   "google.golang.org/grpc.init",
+   "google.golang.org/grpc/internal/transport.init",
+   "golang.org/x/net/http2.init",
+   "golang.org/x/net/http/httpguts.init",
+   "golang.org/x/net/idna.init",
+   "golang.org/x/net/idna.validateAndMap",
+   "golang.org/x/text/unicode/norm.Form.Bytes"
+  ],
+  "chain": {
+   "n_steps": 8,
+   "n_valid": 8,
+   "chain_valid": true,
+   "problems": [],
+   "sites": [
+    {
+     "kind": "call",
+     "path": "repo:converter/default_data_converter.go",
+     "line": 29,
+     "src": "go.temporal.io/sdk/converter.init",
+     "dst": "google.golang.org/grpc.init"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.57.0/backoff.go",
+     "line": 34,
+     "src": "google.golang.org/grpc.init",
+     "dst": "google.golang.org/grpc/internal/transport.init"
+    },
+    {
+     "kind": "call",
+     "path": "mod:google.golang.org/grpc@v1.57.0/internal/transport/bdp_estimator.go",
+     "line": 47,
+     "src": "google.golang.org/grpc/internal/transport.init",
+     "dst": "golang.org/x/net/http2.init"
+    },
+    {
+     "kind": "call",
+     "path": "mod:golang.org/x/net@v0.14.0/http2/databuffer.go",
+     "line": 24,
+     "src": "golang.org/x/net/http2.init",
+     "dst": "golang.org/x/net/http/httpguts.init"
+    },
+    {
+     "kind": "call",
+     "path": "mod:golang.org/x/net@v0.14.0/http/httpguts/guts.go",
+     "line": 28,
+     "src": "golang.org/x/net/http/httpguts.init",
+     "dst": "golang.org/x/net/idna.init"
+    },
+    {
+     "kind": "value",
+     "path": "mod:golang.org/x/net@v0.14.0/idna/idna10.0.0.go",
+     "line": 293,
+     "src": "golang.org/x/net/idna.init",
+     "dst": "golang.org/x/net/idna.validateAndMap"
+    },
+    {
+     "kind": "call",
+     "path": "mod:golang.org/x/net@v0.14.0/idna/idna10.0.0.go",
+     "line": 531,
+     "src": "golang.org/x/net/idna.validateAndMap",
+     "dst": "golang.org/x/text/unicode/norm.Form.Bytes"
+    }
+   ]
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "temporalio/sdk-go",
+  "advisory_id": "GO-2026-6443",
+  "module": "google.golang.org/grpc",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.85,
+  "score": 0.85,
+  "fallback": null,
+  "evidence": [
+   "go.temporal.io/sdk/internal.WorkflowWorker.Run",
+   "google.golang.org/grpc.Server.Serve",
+   "google.golang.org/grpc.Server.Serve$3",
+   "google.golang.org/grpc.Server.handleRawConn",
+   "google.golang.org/grpc.Server.newHTTP2Transport",
+   "google.golang.org/grpc/internal/transport.NewServerTransport",
+   "google.golang.org/grpc.Server.serveStreams",
+   "google.golang.org/grpc/internal/transport.http2Server.HandleStreams"
+  ],
+  "chain": {
+   "n_steps": 8,
+   "n_valid": 7,
+   "chain_valid": false,
+   "problems": [
+    "step 1: function go.temporal.io/sdk/internal.WorkflowWorker.Run is not in this build",
+    "some steps are not functions of this build (see above)"
+   ],
+   "sites": []
+  },
+  "reasons": {}
+ },
+ {
+  "kind": "false_alarm",
+  "repo": "temporalio/sdk-go",
+  "advisory_id": "GO-2026-6610",
+  "module": "golang.org/x/net",
+  "label": "imported_only",
+  "model_verdict": "called",
+  "confidence": 0.8,
+  "score": 0.8,
+  "fallback": null,
+  "evidence": [
+   "go.temporal.io/sdk/internal.namespaceClient.Close",
+   "golang.org/x/net/http2.ClientConn.Close"
+  ],
+  "chain": {
+   "n_steps": 2,
+   "n_valid": 2,
+   "chain_valid": false,
+   "problems": [
+    "last step golang.org/x/net/http2.ClientConn.Close is not one of the vulnerable symbols"
+   ],
+   "sites": [
+    {
+     "kind": "interface",
+     "path": "repo:internal/internal_workflow_client.go",
+     "line": 1275,
+     "src": "go.temporal.io/sdk/internal.namespaceClient.Close",
+     "dst": "golang.org/x/net/http2.ClientConn.Close"
+    }
+   ]
+  },
+  "reasons": {}
+ }
+]

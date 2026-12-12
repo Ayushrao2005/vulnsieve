@@ -175,7 +175,7 @@ def render(r: dict[str, Any]) -> str:
     L += ["## Confidence curve (view b; agent pairs called iff P(called) >= t)", "",
           "| t | Precision | Recall | F2 | Missed called | Alerts removed |", "|---|---|---|---|---|---|"]
     for p in r["curve"]:
-        t = "inf (all called)" if p["threshold"] == float("inf") else f"{p['threshold']:.3f}"
+        t = "inf (agent pairs all not_called)" if p["threshold"] == float("inf") else f"{p['threshold']:.3f}"
         L.append(f"| {t} | {fmt(p['precision'])} | {fmt(p['recall'])} | {fmt(p['f2'])} | {p['missed_called']} | "
                  f"{fmt(p['alerts_removed_share'], True)} |")
     L += ["", f"**Operating point** ({r['operating_rule']}): "
