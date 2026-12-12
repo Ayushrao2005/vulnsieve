@@ -20,7 +20,7 @@ the agent to Python, where no such tool exists.
 | 0 | Go vuln DB snapshot, data quality, Job 1 difficulty, split tool | done |
 | 1 | **Job 2 ground truth**: 35 real Go repos labelled by govulncheck (no LLM code); Job 2 split frozen 2026-12-11 | done, see [Phase 1](#phase-1-job-2-reachability-ground-truth) |
 | 2 | **Job 2 scorer + non-LLM baselines** (B0-B3, no LLM code); TEST run once per method, logged | done, see [Phase 2](#phase-2-job-2-scorer-and-non-llm-baselines) |
-| 3 | **Job 2 LLM agent**, DEV only. Done so far: Job 1 split frozen 2026-12-11 (before any LLM call), key setup + smoke test | in progress, see [Job 1 split](#job-1-evaluation-split-frozen) |
+| 3 | **Job 2 LLM agent**, DEV only. Done so far: Job 1 split frozen 2026-12-11 (before any LLM call), key setup + smoke test, agent built (offline tests), two 5-session DEV pilots per model (prompt p1, p2). No full DEV run yet, no TEST run | in progress, see [Phase 3](#phase-3-job-2-llm-agent-in-progress-dev-only) |
 
 ## Phase 0: data + evaluation design (no LLM code)
 
@@ -36,7 +36,7 @@ Phase 0 produced:
 - A time-based split tool (`vulnsieve.split`) that takes the cutoff as a parameter.
   The Job 1 split was frozen at the start of Phase 3 (see below).
 - 44 pytest tests (parsing edge cases, symbol normalisation, difficulty matching, split, retry logic).
-  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split. Phase 2 adds 30 (138 in total). Phase 3 so far adds 19 (157 in total), including guards for the frozen Job 1 split.
+  Phase 1 adds 64 more (108 in total), including guards for the frozen Job 2 split. Phase 2 adds 30 (138 in total). Phase 3 so far adds 163 (301 in total: 300 pass, 1 is skipped on Windows without symlink rights), including guards for the frozen Job 1 split and offline agent tests with a fake LLM (no network).
 
 ## Key numbers
 
@@ -495,6 +495,104 @@ timings in the report come from a second run with a warm Go build cache.)
 - **F2 is our choice.** It weighs missed vulnerabilities more. Under F1, B2b and B3 would rank above B1 on TEST
   (0.879 and 0.887 vs 0.804). Both are reported for every method.
 
+## Phase 3: Job 2 LLM agent (in progress, DEV only)
+
+Phase 3 builds an LLM agent for Job 2 and tunes it on **DEV only**. TEST is never run in this phase (the runner refuses
+`--split test`). Everything below is a small **pilot** on DEV, not a result.
+
+### How the agent works (short)
+
+- B1 first: pairs whose vulnerable package is not imported are answered by B1 (no LLM). The agent only sees the
+  view-(b) pairs (package imported): 107 DEV pairs in 54 sessions (same repo + module, at most 4 advisories each).
+- A code index (`tools/reachindex`, Go SSA from `golang.org/x/tools`) records local facts only: calls, interface
+  calls, function values, conversions to interfaces. It does no reachability itself; following chains is the LLM's job.
+- The LLM gets a "packet" (every place outside the vulnerable package that calls, may dispatch to, or uses a
+  vulnerable symbol) and read-only, sandboxed tools (callers, function_info, implementations, conversions,
+  entry_points, read_file, search_code). Repository text is untrusted: it is wrapped in random delimiters and a
+  prompt-injection fixture is tested.
+- **Fail-safe:** errors, budget stops, invalid JSON, or a `not_called` that code cannot verify all become `called`.
+  A `not_called` must give a reason for EVERY packet item (checked by code). `contradicts_index` is an extra
+  defence-in-depth layer: a `not_called` is overridden when the index itself shows an entry point calling a
+  vulnerable symbol directly (a fooled model can write reasons, but cannot change the index).
+- LLM confidence is often poorly calibrated; it is only used to rank answers for the DEV precision-recall curve.
+
+### Models
+
+| Role | Model | Why |
+|---|---|---|
+| Job 2 main | `gemini-3.5-flash-lite` (Google AI Studio free tier: 15 RPM, 250K TPM, 500 requests/day) | Groq's free tier allows only 200K tokens/day, so a TEST run would take about 20 days. The training cutoff matters less for Job 2: the reachability answer for a repo at a commit was never published. |
+| Job 2 comparison (DEV only); Job 1 main in Phase 4 | `openai/gpt-oss-120b` on Groq (30 RPM, 8K TPM, 200K tokens/day) | Published training cutoff (June 2024). |
+| Comparison fallback | `qwen/qwen3.8-27b` on Groq | Used only if more than 25% of gpt-oss's p2 pilot sessions fail with an LLM error (rule fixed before the p2 pilot). Not triggered. |
+
+The model version the API reports is logged on every call; a change stops the run. Every pilot call reported the
+requested version (no change).
+
+**Comparison subset:** gpt-oss is compared on a seeded sample of 20 of the 84 DEV advisories that form one-advisory
+sessions with a packet of at most 2,500 tokens (Groq's 8K tokens-per-minute limit caps each request). These are
+**small-packet, likely easier pairs**, so the comparison does not represent the whole DEV set.
+
+### Pilot rule (fixed before the first pilot)
+
+flash-lite stays the main model unless more than 20% of its pilot sessions give invalid JSON at the first try, or
+more than 20% of its tool calls are broken (bad JSON arguments or an unknown tool). Pilot accuracy is never used for
+any choice. At most 4 DEV prompt versions; each pilot is logged in `results/job2/dev_runs.jsonl`.
+
+### Prompt p1 failed the rule; what changed in p2
+
+**p1 (DEV prompt version 1 of 4):** flash-lite gave invalid JSON at the first try in **2 of 5 sessions (40%)**, so it
+**failed** the rule. Why: the model used the advisory's ID (`GO-...`) as the answer key instead of the packet key
+(`A1`). Once this happened at the last allowed reply, so there was no reply left to repair it. gpt-oss: 4 of 5
+sessions failed because Groq refused the model's own tool call (HTTP 400 `tool_use_failed` / `output_parse_failed`).
+
+**p2 (DEV prompt version 2 of 4)** changed, after deciding that flash-lite stays main only if p2 passes the
+**unchanged** rule on a **fresh** pilot (new seed 20261212, sessions disjoint from the p1 pilot):
+
+1. The advisory ID is accepted as another name for its key (parsing only).
+2. The answer is asked for at reply 7 of 8, so one reply is always left for a repair.
+3. Tools accept both `Name` and `full/package/path.Name`; the tool-error rate is reported as its own metric.
+4. The prompt says the model may call several tools in one reply and should batch independent lookups.
+5. One short, invented example of a correct evidence chain (entry point first, vulnerable symbol last). If a
+   `called` answer's chain fails the code check and a reply is left, one repair turn lists the problems; only the
+   evidence is taken from that reply. Chain validity never changes a prediction.
+6. Groq 400 tool-call parse errors: retry once; if it fails again, that session switches to a plain-JSON-in-text tool
+   protocol (one fix attempt).
+
+### p2 pilot (5 fresh sessions per model; measured by `python -m vulnsieve.agent.evaluate <run_id>`)
+
+| Measure | gemini-3.5-flash-lite | gpt-oss-120b (comparison subset) |
+|---|---|---|
+| Sessions / advisories | 5 / 9 | 5 / 5 |
+| LLM calls (failed) | 38 (0) | 42 (4 failed with Groq HTTP 400, then recovered) |
+| **Invalid JSON at first try** | **0%** | 60% (3 of 5) |
+| **Broken tool calls** | **0%** | 0% |
+| Tool-error rate (wrong name, missing file, ...) | 22.5% (9 of 40) | 3.8% (1 of 26) |
+| Tool calls per reply that had tool calls | 1.33 | 1.0 |
+| Replies per session (mean / max) | 7.6 / 8 | 7.0 / 8 |
+| Input tokens per session (mean) | 50,926 | 24,088 |
+| Forced "answer now" (reply 7) | 100% | 80% |
+| Older tool results elided to fit | 0% | 20% |
+| Sessions ending in an LLM error | 0% | 0% |
+| Sessions that switched to the text tool protocol | 0 | 4 of 5 |
+| Fallback to `called`, by cause | 0 of 9 | 2 of 5 (invalid_json) |
+| `called` chains valid: first try / after repair | 0/6 / 0/6 | 0/1 / 0/1 |
+| Evidence steps that failed the check | 7 of 18 (38.9%) | 1 of 2 |
+| **Rule result** | **passes** (main model rule) | comparison rule passes (0% < 25%): no switch to qwen |
+
+**flash-lite stays the main model** (it passed the fixed rule with p2). Open problems seen in the pilot, not yet
+fixed: flash-lite's evidence chains are never fully valid (mostly line numbers outside the named function); its
+remaining tool errors are names that do not exist in the build. gpt-oss's invalid JSON comes from the text tool
+protocol: empty replies, and several JSON objects in one reply.
+
+Pilot accuracy (p2, 5 sessions, **not used for any choice**): flash-lite 9 advisories, TP 6, FP 0, FN 3, TN 0;
+gpt-oss 5 advisories, TP 3, FP 0, FN 1, TN 1. Missing 3 of 9 `called` pairs is far above the 2%
+operating-point limit, but 5 sessions say little; the operating point will be set on the full DEV run.
+
+### Phase 3 limitations (so far)
+
+- Pilots are tiny (5 sessions); their rates have very wide uncertainty.
+- The Groq comparison only covers small-packet pairs (see above).
+- Free-tier limits are as shown on the providers' pages on 2026-12-11 (`src/vulnsieve/agent/limits.py`).
+
 ## How to run
 
 Windows / Python 3.11:
@@ -522,6 +620,10 @@ python -m vulnsieve.job2.spotcheck       # seeded sample -> reports/job2_spotche
 # python -m vulnsieve.split --cutoff 2026-04-01 --dev-source after --alias-dates splits/job1_ghsa_dates.json
 # LLM keys: copy .env.example to .env and type your keys there (never commit .env), then:
 python -m vulnsieve.llm.smoke   # one tiny call per provider; prints provider, reported model version, OK/FAIL
+python -m vulnsieve.agent.index --split dev                       # code indexes for the DEV repos (no LLM)
+python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups pilot2 --dry-run   # sessions + packet sizes, no LLM
+python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups pilot2 --run-id <id>  # DEV only; resumes
+python -m vulnsieve.agent.evaluate <run_id> [--log --dev-prompt-version-index N]          # measured summary
 
 # Phase 2 (no network: uses the Phase 1 clones + Go module cache; about 10 min in total)
 python -m vulnsieve.job2.tasks             # questions without answers -> datasets/job2/tasks.jsonl
@@ -544,6 +646,8 @@ The zip is treated as untrusted. Members are read in memory and only `ID/GO-*.js
 ```
 src/vulnsieve/        http.py download.py parse.py difficulty.py split.py report.py alias_dates.py (Phase 3)
 src/vulnsieve/llm/    smoke.py (Phase 3: key check)
+src/vulnsieve/agent/  index.py tasks.py tools.py llm.py limits.py packet.py prompt.py verify.py agent.py run.py evaluate.py (Phase 3)
+tools/reachindex/    the Go code indexer for the agent (go/ssa; local facts only)
 src/vulnsieve/job2/   env.py vulndb_local.py selection.py scan.py labels.py run.py report.py split.py spotcheck.py
                       tasks.py score.py gotext.py baselines.py baselines_report.py   (Phase 2)
 tools/b3callsites/   the B3 Go program (go/packages + go/types), ~200 lines

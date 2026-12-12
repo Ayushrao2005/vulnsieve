@@ -1,0 +1,39 @@
+{
+  "run_id": "pilot-p2-gpt-oss-120b",
+  "split": "dev",
+  "provider": "groq",
+  "model_requested": "openai/gpt-oss-120b",
+  "prompt_version": "p2",
+  "prompt_sha256": "883aedd8be7d51b8afcb2550e8b7041e8c2e56c6fdfd1b352604e294f5ab6eb0",
+  "session_config": {
+    "max_llm_calls": 8,
+    "max_tool_calls": 25,
+    "max_output_tokens": 1536,
+    "context_tokens": 4400,
+    "reserve_replies": 1,
+    "chain_repair": true
+  },
+  "answer_now_at_reply": 7,
+  "max_advisories_per_session": 1,
+  "groups": "subset-pilot2",
+  "pilot_seed": 20261212,
+  "group_ids": [
+    "mudler/edgevpn@3cdf2c6d0a02:github.com/labstack/echo/v4#1",
+    "temporalio/sdk-go@f5764250e7e5:google.golang.org/protobuf#0",
+    "temporalio/sdk-go@f5764250e7e5:google.golang.org/grpc#4",
+    "gorse-io/gorse@ab030fd42b0a:github.com/klauspost/compress#0",
+    "gorse-io/gorse@ab030fd42b0a:golang.org/x/text#1"
+  ],
+  "limits_date": "2026-12-11",
+  "git": {
+    "commit": "d39780e117b6ca21a80bd6b77e32fe6e971e390a",
+    "dirty": false
+  },
+  "started_utc": "2026-12-11T17:28:30Z",
+  "model_reported": "openai/gpt-oss-120b",
+  "resumed_utc": "2026-12-12T07:43:19Z",
+  "git_at_resume": {
+    "commit": "d39780e117b6ca21a80bd6b77e32fe6e971e390a",
+    "dirty": false
+  }
+}
