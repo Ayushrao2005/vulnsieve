@@ -81,8 +81,8 @@ def test_session_with_name_chain_needs_no_chain_repair(tmp_path, tb):
 
 
 def test_prompt_asks_for_names_only():
-    s = PR.SYSTEM_TEMPLATE
-    assert PR.PROMPT_VERSION == "p3" and '"evidence": ["full/package/path.Name"' in s
+    s = PR.PROMPTS["p3"].system
+    assert PR.PROMPTS["p3"].version == "p3" and '"evidence": ["full/package/path.Name"' in s
     assert "no files or lines" in s and '"line"' not in s
     assert '["example.com/shop/cmd/server.main", "example.com/shop/internal/api.Handle", "example.org/parser.Decode"]' in s
 

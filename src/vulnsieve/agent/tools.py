@@ -131,6 +131,21 @@ TOOL_SPECS: list[dict[str, Any]] = [
 ]
 TOOL_NAMES = [t["name"] for t in TOOL_SPECS]
 
+# p3 sends exactly the specs above (kept unchanged so p3 runs stay reproducible); p4 changes only `conversions`,
+# which takes a list of types. Toolbox.call validates against the p4 specs and maps the p3 form (type) to it.
+TOOL_SPECS_P3 = TOOL_SPECS
+_TYPES = {"type": "array", "items": {"type": "string"},
+          "description": f"up to {MAX_BATCH} full type names, e.g. golang.org/x/pkg.T (pointer or not)"}
+TOOL_SPECS_P4 = [
+    {"name": "conversions",
+     "description": f"For up to {MAX_BATCH} concrete types in one call: every place in the build (repository, "
+                    "dependencies, standard library) where the type becomes a (non-empty) interface value.",
+     "parameters": _p(types=_TYPES)} if t["name"] == "conversions" else t for t in TOOL_SPECS_P3]
+
+
+def tool_specs(version: str) -> list[dict[str, Any]]:
+    return TOOL_SPECS_P3 if version == "p3" else TOOL_SPECS_P4
+
 
 # --------------------------------------------------------------------------- the tools
 
@@ -183,9 +198,11 @@ class Toolbox:
                 raise ToolError(f"unknown tool {str(name)[:40]!r}; tools: {', '.join(TOOL_NAMES)}")
             if not isinstance(args, dict):
                 raise ToolError("arguments must be a JSON object")
-            spec = next(t for t in TOOL_SPECS if t["name"] == name)["parameters"]
+            spec = next(t for t in TOOL_SPECS_P4 if t["name"] == name)["parameters"]
             if "functions" in spec["properties"] and "functions" not in args and ("name" in args or "package" in args):
                 args = {"functions": [self._legacy_name(args.get("package", ""), args.get("name", ""))]}
+            if "types" in spec["properties"] and "types" not in args and "type" in args:
+                args = {"types": args["type"]}
             clean = {}
             for k, sch in spec["properties"].items():
                 v = args.get(k, [] if sch["type"] == "array" else "" if sch["type"] == "string" else None)
@@ -326,9 +343,12 @@ class Toolbox:
         return "\n".join([f"types implementing {interface} ({len(ts)}):"] + [f" - {t}" for t in ts[:MAX_LIST]]
                          + ([f" ... {len(ts) - MAX_LIST} more"] if len(ts) > MAX_LIST else []))
 
-    def t_conversions(self, type: str) -> str:  # noqa: A002 - matches the tool schema
-        rows = self.index.conversions(type)
-        return "\n".join(self._section(f"places where {type} becomes an interface value", rows,
+    def t_conversions(self, types: list[str]) -> str:
+        return self._batch(types, self._conversions)
+
+    def _conversions(self, type_name: str) -> str:
+        rows = self.index.conversions(type_name)
+        return "\n".join(self._section(f"places where {type_name} becomes an interface value", rows,
                                        lambda r: f"to {r['iface']} in {_fn_label(r)} at {_loc(r)}"
                                        + (" [ENTRY POINT]" if r["entry"] else "")))
 

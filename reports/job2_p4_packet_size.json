@@ -1,0 +1,704 @@
+{
+  "estimate": "characters / 4",
+  "n_sessions": 54,
+  "user_packet_tokens_p3": {
+    "median": 1047.5,
+    "max": 9533,
+    "min": 118
+  },
+  "user_packet_tokens_p4": {
+    "median": 1203.5,
+    "max": 10548,
+    "min": 118
+  },
+  "increase_tokens": {
+    "median": 156.0,
+    "max": 1907,
+    "min": 0
+  },
+  "increase_pct": {
+    "median": 14.9,
+    "max": 85.7,
+    "min": 0.0
+  },
+  "sessions_with_k_entries": 36,
+  "k_entries_per_session": {
+    "median": 2.0,
+    "max": 26,
+    "min": 0
+  },
+  "sessions_with_hidden_k": 13,
+  "system_prompt_tokens": {
+    "p3": 1026,
+    "p4": 1245
+  },
+  "p3_misses_k_block": [
+    {
+      "repo": "OT-CONTAINER-KIT/redis-operator",
+      "advisory_id": "GO-2026-4918",
+      "k_total": 2,
+      "k": [
+        {
+          "id": "K1",
+          "iface": "golang.org/x/net/http2.ClientConnPool",
+          "types": [
+            "*golang.org/x/net/http2.clientConnPool",
+            "golang.org/x/net/http2.noDialClientConnPool"
+          ],
+          "via": [
+            "GetClientConn"
+          ]
+        },
+        {
+          "id": "K2",
+          "iface": "net/http.RoundTripper",
+          "types": [
+            "*golang.org/x/net/http2.Transport",
+            "golang.org/x/net/http2.noDialH2RoundTripper"
+          ],
+          "via": [
+            "RoundTrip"
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "mudler/edgevpn",
+      "advisory_id": "GO-2024-2687",
+      "k_total": 11,
+      "k": [
+        {
+          "id": "K1",
+          "iface": "error",
+          "types": [
+            "golang.org/x/net/http2.ConnectionError",
+            "golang.org/x/net/http2.StreamError",
+            "golang.org/x/net/http2.connError",
+            "golang.org/x/net/http2.GoAwayError",
+            "golang.org/x/net/http2.duplicatePseudoHeaderError",
+            "golang.org/x/net/http2.headerFieldNameError",
+            "golang.org/x/net/http2.headerFieldValueError",
+            "golang.org/x/net/http2.pseudoHeaderError"
+          ],
+          "via": [
+            "Error"
+          ]
+        },
+        {
+          "id": "K2",
+          "iface": "io.Writer",
+          "types": [
+            "golang.org/x/net/http2.chunkWriter",
+            "*golang.org/x/net/http2.bufferedWriter",
+            "golang.org/x/net/http2.stickyErrWriter"
+          ],
+          "via": [
+            "Write"
+          ]
+        },
+        {
+          "id": "K3",
+          "iface": "io.ReadCloser",
+          "types": [
+            "*golang.org/x/net/http2.gzipReader",
+            "*golang.org/x/net/http2.requestBody",
+            "golang.org/x/net/http2.transportResponseBody"
+          ],
+          "via": [
+            "Close",
+            "Read"
+          ]
+        },
+        {
+          "id": "K4",
+          "iface": "golang.org/x/net/http2.ClientConnPool",
+          "types": [
+            "*golang.org/x/net/http2.clientConnPool",
+            "golang.org/x/net/http2.noDialClientConnPool"
+          ],
+          "via": [
+            "GetClientConn"
+          ]
+        },
+        {
+          "id": "K5",
+          "iface": "golang.org/x/net/http2.WriteScheduler",
+          "types": [
+            "*golang.org/x/net/http2.priorityWriteScheduler",
+            "*golang.org/x/net/http2.roundRobinWriteScheduler"
+          ],
+          "via": [
+            "CloseStream",
+            "OpenStream"
+          ]
+        },
+        {
+          "id": "K6",
+          "iface": "golang.org/x/net/http2.pipeBuffer",
+          "types": [
+            "*golang.org/x/net/http2.dataBuffer"
+          ],
+          "via": [
+            "Read"
+          ]
+        },
+        {
+          "id": "K7",
+          "iface": "golang.org/x/net/http2.writeContext",
+          "types": [
+            "*golang.org/x/net/http2.serverConn"
+          ],
+          "via": [
+            "Flush"
+          ]
+        },
+        {
+          "id": "K8",
+          "iface": "net/http.RoundTripper",
+          "types": [
+            "*golang.org/x/net/http2.Transport",
+            "golang.org/x/net/http2.noDialH2RoundTripper"
+          ],
+          "via": [
+            "RoundTrip"
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "mudler/edgevpn",
+      "advisory_id": "GO-2026-6617",
+      "k_total": 11,
+      "k": [
+        {
+          "id": "K1",
+          "iface": "error",
+          "types": [
+            "golang.org/x/net/http2.ConnectionError",
+            "golang.org/x/net/http2.StreamError",
+            "golang.org/x/net/http2.connError",
+            "golang.org/x/net/http2.GoAwayError",
+            "golang.org/x/net/http2.duplicatePseudoHeaderError",
+            "golang.org/x/net/http2.headerFieldNameError",
+            "golang.org/x/net/http2.headerFieldValueError",
+            "golang.org/x/net/http2.pseudoHeaderError"
+          ],
+          "via": [
+            "Error"
+          ]
+        },
+        {
+          "id": "K2",
+          "iface": "io.Writer",
+          "types": [
+            "golang.org/x/net/http2.chunkWriter",
+            "*golang.org/x/net/http2.bufferedWriter",
+            "golang.org/x/net/http2.stickyErrWriter"
+          ],
+          "via": [
+            "Write"
+          ]
+        },
+        {
+          "id": "K3",
+          "iface": "io.ReadCloser",
+          "types": [
+            "*golang.org/x/net/http2.gzipReader",
+            "*golang.org/x/net/http2.requestBody",
+            "golang.org/x/net/http2.transportResponseBody"
+          ],
+          "via": [
+            "Close",
+            "Read"
+          ]
+        },
+        {
+          "id": "K4",
+          "iface": "golang.org/x/net/http2.ClientConnPool",
+          "types": [
+            "*golang.org/x/net/http2.clientConnPool",
+            "golang.org/x/net/http2.noDialClientConnPool"
+          ],
+          "via": [
+            "GetClientConn"
+          ]
+        },
+        {
+          "id": "K5",
+          "iface": "golang.org/x/net/http2.pipeBuffer",
+          "types": [
+            "*golang.org/x/net/http2.dataBuffer"
+          ],
+          "via": [
+            "Read"
+          ]
+        },
+        {
+          "id": "K6",
+          "iface": "golang.org/x/net/http2.writeContext",
+          "types": [
+            "*golang.org/x/net/http2.serverConn"
+          ],
+          "via": [
+            "Flush"
+          ]
+        },
+        {
+          "id": "K7",
+          "iface": "net/http.RoundTripper",
+          "types": [
+            "*golang.org/x/net/http2.Transport",
+            "golang.org/x/net/http2.noDialH2RoundTripper"
+          ],
+          "via": [
+            "RoundTrip"
+          ]
+        },
+        {
+          "id": "K8",
+          "iface": "golang.org/x/net/http2.WriteScheduler",
+          "types": [
+            "*golang.org/x/net/http2.roundRobinWriteScheduler"
+          ],
+          "via": [
+            "OpenStream"
+          ]
+        }
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "group_id": "ClickHouse/clickhouse-go@5e9073dcd69a:github.com/andybalholm/brotli#0",
+      "p3": 539,
+      "p4": 684,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 145
+    },
+    {
+      "group_id": "ClickHouse/clickhouse-go@5e9073dcd69a:github.com/gorilla/websocket#0",
+      "p3": 1859,
+      "p4": 2320,
+      "k_entries": 5,
+      "k_more_not_shown": 0,
+      "increase": 461
+    },
+    {
+      "group_id": "ClickHouse/clickhouse-go@5e9073dcd69a:github.com/klauspost/compress#0",
+      "p3": 615,
+      "p4": 615,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "ClickHouse/clickhouse-go@5e9073dcd69a:golang.org/x/net#0",
+      "p3": 485,
+      "p4": 586,
+      "k_entries": 1,
+      "k_more_not_shown": 0,
+      "increase": 101
+    },
+    {
+      "group_id": "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:github.com/moby/spdystream#0",
+      "p3": 378,
+      "p4": 378,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/net#0",
+      "p3": 4770,
+      "p4": 5642,
+      "k_entries": 11,
+      "k_more_not_shown": 3,
+      "increase": 872
+    },
+    {
+      "group_id": "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/net#1",
+      "p3": 7920,
+      "p4": 8935,
+      "k_entries": 26,
+      "k_more_not_shown": 7,
+      "increase": 1015
+    },
+    {
+      "group_id": "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/net#2",
+      "p3": 4448,
+      "p4": 5192,
+      "k_entries": 8,
+      "k_more_not_shown": 2,
+      "increase": 744
+    },
+    {
+      "group_id": "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/oauth2#0",
+      "p3": 118,
+      "p4": 118,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "OT-CONTAINER-KIT/redis-operator@26f9c0be576c:golang.org/x/text#0",
+      "p3": 1021,
+      "p4": 1176,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 155
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:github.com/jackc/pgproto3/v2#0",
+      "p3": 1911,
+      "p4": 2417,
+      "k_entries": 5,
+      "k_more_not_shown": 0,
+      "increase": 506
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:github.com/jackc/pgx/v4#0",
+      "p3": 270,
+      "p4": 270,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:github.com/klauspost/compress#0",
+      "p3": 617,
+      "p4": 617,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:go.mongodb.org/mongo-driver#0",
+      "p3": 173,
+      "p4": 173,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp#0",
+      "p3": 174,
+      "p4": 174,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:go.opentelemetry.io/otel#0",
+      "p3": 483,
+      "p4": 586,
+      "k_entries": 1,
+      "k_more_not_shown": 0,
+      "increase": 103
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp#0",
+      "p3": 248,
+      "p4": 381,
+      "k_entries": 1,
+      "k_more_not_shown": 0,
+      "increase": 133
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:golang.org/x/net#0",
+      "p3": 6165,
+      "p4": 7037,
+      "k_entries": 11,
+      "k_more_not_shown": 3,
+      "increase": 872
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:golang.org/x/net#1",
+      "p3": 9533,
+      "p4": 10548,
+      "k_entries": 26,
+      "k_more_not_shown": 7,
+      "increase": 1015
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:golang.org/x/net#2",
+      "p3": 5844,
+      "p4": 6588,
+      "k_entries": 8,
+      "k_more_not_shown": 2,
+      "increase": 744
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:golang.org/x/text#0",
+      "p3": 2914,
+      "p4": 3371,
+      "k_entries": 5,
+      "k_more_not_shown": 0,
+      "increase": 457
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:google.golang.org/grpc#0",
+      "p3": 2934,
+      "p4": 3786,
+      "k_entries": 12,
+      "k_more_not_shown": 0,
+      "increase": 852
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:google.golang.org/grpc#1",
+      "p3": 238,
+      "p4": 442,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 204
+    },
+    {
+      "group_id": "gorse-io/gorse@ab030fd42b0a:google.golang.org/protobuf#0",
+      "p3": 1819,
+      "p4": 1819,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/gorilla/websocket#0",
+      "p3": 1980,
+      "p4": 2440,
+      "k_entries": 5,
+      "k_more_not_shown": 0,
+      "increase": 460
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/ipld/go-ipld-prime#0",
+      "p3": 284,
+      "p4": 284,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/klauspost/compress#0",
+      "p3": 615,
+      "p4": 615,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/labstack/echo/v4#0",
+      "p3": 1835,
+      "p4": 2117,
+      "k_entries": 7,
+      "k_more_not_shown": 0,
+      "increase": 282
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/labstack/echo/v4#1",
+      "p3": 1728,
+      "p4": 1960,
+      "k_entries": 7,
+      "k_more_not_shown": 0,
+      "increase": 232
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/labstack/echo/v4#2",
+      "p3": 231,
+      "p4": 304,
+      "k_entries": 1,
+      "k_more_not_shown": 0,
+      "increase": 73
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/quic-go/quic-go#0",
+      "p3": 8630,
+      "p4": 10537,
+      "k_entries": 19,
+      "k_more_not_shown": 10,
+      "increase": 1907
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:github.com/quic-go/quic-go#1",
+      "p3": 3173,
+      "p4": 3475,
+      "k_entries": 3,
+      "k_more_not_shown": 0,
+      "increase": 302
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:go.opentelemetry.io/otel#0",
+      "p3": 164,
+      "p4": 164,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:golang.org/x/net#0",
+      "p3": 4568,
+      "p4": 5462,
+      "k_entries": 11,
+      "k_more_not_shown": 3,
+      "increase": 894
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:golang.org/x/net#1",
+      "p3": 7581,
+      "p4": 8638,
+      "k_entries": 26,
+      "k_more_not_shown": 9,
+      "increase": 1057
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:golang.org/x/net#2",
+      "p3": 4243,
+      "p4": 4995,
+      "k_entries": 8,
+      "k_more_not_shown": 3,
+      "increase": 752
+    },
+    {
+      "group_id": "mudler/edgevpn@3cdf2c6d0a02:golang.org/x/text#0",
+      "p3": 1052,
+      "p4": 1208,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 156
+    },
+    {
+      "group_id": "qor/qor@90ab4326e1b8:golang.org/x/net#0",
+      "p3": 463,
+      "p4": 463,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "qor/qor@90ab4326e1b8:golang.org/x/net#1",
+      "p3": 438,
+      "p4": 438,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "qor/qor@90ab4326e1b8:golang.org/x/net#2",
+      "p3": 455,
+      "p4": 455,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "rapidloop/pgmetrics@4e20b45702c1:github.com/Azure/azure-sdk-for-go/sdk/azidentity#0",
+      "p3": 1082,
+      "p4": 1271,
+      "k_entries": 1,
+      "k_more_not_shown": 0,
+      "increase": 189
+    },
+    {
+      "group_id": "rapidloop/pgmetrics@4e20b45702c1:golang.org/x/net#0",
+      "p3": 168,
+      "p4": 168,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "rapidloop/pgmetrics@4e20b45702c1:golang.org/x/text#0",
+      "p3": 1043,
+      "p4": 1199,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 156
+    },
+    {
+      "group_id": "shadowsocks/v2ray-plugin@ddd7ab46b4ae:github.com/gorilla/websocket#0",
+      "p3": 2176,
+      "p4": 2636,
+      "k_entries": 5,
+      "k_more_not_shown": 0,
+      "increase": 460
+    },
+    {
+      "group_id": "shadowsocks/v2ray-plugin@ddd7ab46b4ae:github.com/pires/go-proxyproto#0",
+      "p3": 358,
+      "p4": 478,
+      "k_entries": 1,
+      "k_more_not_shown": 0,
+      "increase": 120
+    },
+    {
+      "group_id": "shadowsocks/v2ray-plugin@ddd7ab46b4ae:golang.org/x/sys#0",
+      "p3": 118,
+      "p4": 118,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:go.temporal.io/api#0",
+      "p3": 145,
+      "p4": 145,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:golang.org/x/net#0",
+      "p3": 5208,
+      "p4": 6103,
+      "k_entries": 11,
+      "k_more_not_shown": 3,
+      "increase": 895
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:golang.org/x/net#1",
+      "p3": 8468,
+      "p4": 9524,
+      "k_entries": 26,
+      "k_more_not_shown": 9,
+      "increase": 1056
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:golang.org/x/net#2",
+      "p3": 4988,
+      "p4": 5740,
+      "k_entries": 8,
+      "k_more_not_shown": 3,
+      "increase": 752
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:golang.org/x/text#0",
+      "p3": 1008,
+      "p4": 1164,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 156
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:google.golang.org/grpc#0",
+      "p3": 2625,
+      "p4": 3380,
+      "k_entries": 10,
+      "k_more_not_shown": 0,
+      "increase": 755
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:google.golang.org/grpc#1",
+      "p3": 238,
+      "p4": 442,
+      "k_entries": 2,
+      "k_more_not_shown": 0,
+      "increase": 204
+    },
+    {
+      "group_id": "temporalio/sdk-go@f5764250e7e5:google.golang.org/protobuf#0",
+      "p3": 1642,
+      "p4": 1642,
+      "k_entries": 0,
+      "k_more_not_shown": 0,
+      "increase": 0
+    }
+  ]
+}

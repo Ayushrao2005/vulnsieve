@@ -31,7 +31,9 @@ from vulnsieve.agent.tools import Sandbox, resolve_full_name
 
 VERDICTS = ("called", "not_called")
 FALLBACK_CAUSES = ("llm_error", "too_large", "budget", "invalid_json", "missing_answer", "packet_truncated",
-                   "unaccounted_items", "contradicts_index", "bad_evidence")
+                   "unaccounted_items", "missing_reason", "contradicts_index", "bad_evidence")
+# missing_reason (p4): a not_called answer without a reason for every shown K entry (interface conversion of a
+# vulnerable type) of the packet.
 
 
 class AnswerError(ValueError):
@@ -226,9 +228,13 @@ def decide(p: AdvisoryPacket, answer: dict[str, Any] | None, ix: CodeIndex, sb: 
         d = fallback(p, "packet_truncated", answer)
     else:
         missing = [i for i in p.item_ids if not str(answer["items"].get(i, "")).strip()]
+        missing_k = [k for k in p.conv_ids if not str(answer["items"].get(k, "")).strip()]
         if missing:
             d = fallback(p, "unaccounted_items", answer)
             d.unaccounted = missing
+        elif missing_k:
+            d = fallback(p, "missing_reason", answer)
+            d.unaccounted = missing_k
         elif any(i.kind == "S" and i.caller_entry for i in p.items):
             d = fallback(p, "contradicts_index", answer)
         elif not ec.all_valid:

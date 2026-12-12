@@ -151,7 +151,7 @@ def load_salt(path: Path) -> str:
     return s
 
 
-def dry_run(groups: list[dict[str, Any]], model: str) -> dict[str, Any]:
+def dry_run(groups: list[dict[str, Any]], model: str, prompt_version: str = PR.PROMPT_VERSION) -> dict[str, Any]:
     """Packet sizes for the selected sessions, without any LLM call."""
     from vulnsieve.agent.tools import toolbox_for_repo
 
@@ -161,15 +161,17 @@ def dry_run(groups: list[dict[str, Any]], model: str) -> dict[str, Any]:
         k = (g["repo"], g["commit_sha"])
         if k not in tbs:
             tbs[k] = toolbox_for_repo(*k)
-        ps = build_packet(tbs[k].index, g, tbs[k].dispatching_iface_calls)
+        ps = build_packet(tbs[k].index, g, tbs[k].dispatching_iface_calls,
+                          with_conv=PR.PROMPTS[prompt_version].conv_block)
         text = render_packet(ps)
         rows.append({"group_id": g["group_id"], "n_advisories": len(g["tasks"]),
                      "advisories": [t["advisory_id"] for t in g["tasks"]],
                      "items": [p.n_items_total for p in ps], "packet_tokens_est": len(text) // 4})
-    return {"model": model, "sessions": rows}
+    return {"model": model, "prompt_version": prompt_version, "sessions": rows}
 
 
 def run(model: str, which: str, run_id: str | None, client: Any | None = None, groups: list[dict] | None = None,
+        prompt_version: str = PR.PROMPT_VERSION,
         toolbox_factory=None, results_dir: Path = RESULTS_DIR, data_dir: Path = DATA_RUNS,
         cache_dir: Path = CACHE_DIR, budget_file: Path = BUDGET_FILE) -> dict[str, Any]:
     provider = PROVIDER[model]
@@ -177,13 +179,14 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
     limits_for(provider, model)  # refuse models without recorded limits
     groups = select_groups(groups if groups is not None else (
         [] if which in SUBSET_MODES else view_b_groups("dev")), which)
-    run_id = run_id or f"{datetime.now(timezone.utc):%Y%m%d}-{PR.PROMPT_VERSION}-{safe_name(model)}-{which}"
+    run_id = run_id or f"{datetime.now(timezone.utc):%Y%m%d}-{prompt_version}-{safe_name(model)}-{which}"
     rdir, ddir = results_dir / run_id, data_dir / run_id
     rdir.mkdir(parents=True, exist_ok=True)
     (ddir / "transcripts").mkdir(parents=True, exist_ok=True)
     meta_path = rdir / "run_meta.json"
     meta = {"run_id": run_id, "split": "dev", "provider": provider, "model_requested": model,
-            "prompt_version": PR.PROMPT_VERSION, "prompt_sha256": PR.prompt_sha256(), "session_config": cfg.__dict__,
+            "prompt_version": prompt_version, "prompt_sha256": PR.prompt_sha256(prompt_version),
+            "session_config": cfg.__dict__,
             "answer_now_at_reply": cfg.answer_at, "reasoning_effort": REASONING_EFFORT.get(model) if provider == "groq" else None,
             "max_advisories_per_session": 1 if which in SUBSET_MODES else MAX_ADVISORIES_PER_SESSION, "groups": which,
             "pilot_seed": seed_of(which), "group_ids": [g["group_id"] for g in groups],
@@ -213,7 +216,7 @@ def run(model: str, which: str, run_id: str | None, client: Any | None = None, g
         if k not in tbs:
             tbs[k] = toolbox_factory(*k)
         try:
-            res = run_session(g, tbs[k], llm, cfg, salt)
+            res = run_session(g, tbs[k], llm, cfg, salt, prompt_version=prompt_version)
         except RUN_STOPPERS as e:
             status = f"stopped: {type(e).__name__}: {e}"
             break
@@ -239,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", required=True, choices=sorted(PROVIDER))
     p.add_argument("--groups", default="pilot", choices=list(GROUP_MODES))
     p.add_argument("--split", default="dev", choices=["dev", "test"])
+    p.add_argument("--prompt-version", default=PR.PROMPT_VERSION, choices=sorted(PR.PROMPTS),
+                   help="p4 = default; p3 stays runnable unchanged (resume p3 runs with --prompt-version p3)")
     p.add_argument("--run-id")
     p.add_argument("--dry-run", action="store_true", help="show the sessions and packet sizes; no LLM call")
     args = p.parse_args(argv)
@@ -246,9 +251,10 @@ def main(argv: list[str] | None = None) -> int:
         print("Phase 3 is DEV only: the agent is never run on TEST in this phase.", file=sys.stderr)
         return 2
     if args.dry_run:
-        print(json.dumps(dry_run(select_groups(view_b_groups("dev"), args.groups), args.model), indent=1))
+        print(json.dumps(dry_run(select_groups(view_b_groups("dev"), args.groups), args.model, args.prompt_version),
+                         indent=1))
         return 0
-    out = run(args.model, args.groups, args.run_id)
+    out = run(args.model, args.groups, args.run_id, prompt_version=args.prompt_version)
     print(json.dumps(out, indent=2))
     return 0 if out["status"] == "complete" else 3
 

@@ -33,11 +33,12 @@ from vulnsieve.agent import prompt as PR
 from vulnsieve.agent.llm import (BudgetStop, DailyQuotaExhausted, LLMError, ModelChanged, RequestTooLarge,
                                  ToolCallParseFailed)
 from vulnsieve.agent.packet import AdvisoryPacket, build_packet, render_packet
-from vulnsieve.agent.tools import TOOL_SPECS, Toolbox
+from vulnsieve.agent.tools import Toolbox, tool_specs
 from vulnsieve.agent.verify import (AnswerError, Decision, check_evidence, decide, extract_json, fallback,
                                     first_json_object, validate_answers)
 
 RUN_STOPPERS = (BudgetStop, DailyQuotaExhausted, ModelChanged)
+REPAIR_EXTRA_REPLIES = 2
 ELIDED = "[older tool result removed to fit the context limit; call the tool again if you still need it]"
 
 
@@ -49,6 +50,8 @@ class SessionConfig:
     context_tokens: int = 60_000  # per request (Groq free tier needs far less: 8K TPM)
     reserve_replies: int = 1  # p2: ANSWER_NOW comes this many replies before the last (room for one repair)
     chain_repair: bool = True  # p2: one CHAIN_REPAIR turn for "called" answers whose chain fails the check
+    # p4: the chain repair may use one round of tools: at most REPAIR_EXTRA_REPLIES replies, so a session never
+    # exceeds max_llm_calls + REPAIR_EXTRA_REPLIES (10 + 2 = 12). Not a field, so p3 configs stay byte-identical.
 
     @property
     def answer_at(self) -> int:
@@ -83,6 +86,8 @@ class SessionResult:
     chains_valid_first: int = 0  # ... whose chain passed the check before any chain repair
     chain_repair_used: bool = False
     chain_repair_verdict_changes: int = 0  # verdict/confidence changes in the chain-repair reply (ignored)
+    chain_repair_tool_calls: int = 0  # p4: tool calls made during the chain repair
+    prompt_version: str = ""
     error: str | None = None
     packet_tokens_est: int = 0
     transcript: list[dict[str, Any]] = field(default_factory=list)
@@ -128,12 +133,12 @@ def parse_text_tool_calls(text: str | None, start_id: int = 0) -> list[dict[str,
     return calls
 
 
-def to_text_protocol(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def to_text_protocol(messages: list[dict[str, Any]], version: str = PR.PROMPT_VERSION) -> list[dict[str, Any]]:
     """Rewrite a native-tool conversation for the TEXT_TOOLS protocol (same content, no tool roles)."""
     out: list[dict[str, Any]] = []
     for m in messages:
         if m["role"] == "system":
-            out.append({"role": "system", "content": m["content"] + PR.text_tools_addendum(TOOL_SPECS)})
+            out.append({"role": "system", "content": m["content"] + PR.text_tools_addendum(tool_specs(version), version)})
         elif m["role"] == "assistant" and m.get("tool_calls"):
             calls = [{"name": c["name"], "args": c.get("args") or {}} for c in m["tool_calls"]]
             out.append({"role": "assistant", "content": json.dumps({"tool_calls": calls})})
@@ -147,10 +152,12 @@ def to_text_protocol(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionConfig, salt: str,
-                packets: list[AdvisoryPacket] | None = None) -> SessionResult:
+                packets: list[AdvisoryPacket] | None = None, prompt_version: str = PR.PROMPT_VERSION) -> SessionResult:
     sid = group["group_id"]
+    ps = PR.PROMPTS[prompt_version]
+    specs = tool_specs(prompt_version)
     if packets is None:
-        packets = build_packet(toolbox.index, group, toolbox.dispatching_iface_calls)
+        packets = build_packet(toolbox.index, group, toolbox.dispatching_iface_calls, with_conv=ps.conv_block)
     keys = [p.key for p in packets]
     aliases = {p.advisory_id: p.key for p in packets}
     nonce_i = 0
@@ -162,10 +169,12 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
 
     packet_text = render_packet(packets)
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": PR.system_prompt(cfg.max_llm_calls, cfg.max_tool_calls, cfg.answer_at)},
-        {"role": "user", "content": PR.user_prompt(packet_text, next_nonce())},
+        {"role": "system", "content": PR.system_prompt(cfg.max_llm_calls, cfg.max_tool_calls, cfg.answer_at,
+                                                      prompt_version)},
+        {"role": "user", "content": PR.user_prompt(packet_text, next_nonce(), prompt_version)},
     ]
-    res = SessionResult(group_id=sid, decisions=[], packet_tokens_est=len(packet_text) // 4)
+    res = SessionResult(group_id=sid, decisions=[], packet_tokens_est=len(packet_text) // 4,
+                        prompt_version=prompt_version)
     answers: dict[str, dict[str, Any]] | None = None
     final_mode = False
     repair_used = False
@@ -176,7 +185,7 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
         res.elided_results += fit_context(messages, cfg.context_tokens)
         est = est_tokens(messages)
         res.max_request_tokens_est = max(res.max_request_tokens_est, est)
-        native = TOOL_SPECS if tools_on and not res.text_protocol else []
+        native = specs if tools_on and not res.text_protocol else []
         m = {**meta, "turn": res.llm_calls + 1, "est_in": est, **({"text_protocol": True} if res.text_protocol else {})}
         return llm.chat(messages, native, cfg.max_output_tokens, meta=m)
 
@@ -188,7 +197,7 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
             if res.text_protocol:
                 raise
             res.text_protocol = True  # the one fix attempt: same conversation, tools as plain JSON text
-            messages = to_text_protocol(messages)
+            messages = to_text_protocol(messages, prompt_version)
             r = send(tools_on)
         res.llm_calls += 1
         res.tokens_in += r.tokens_in
@@ -226,6 +235,24 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
         res.alias_keys_used += sum(1 for a in obj["answers"] if isinstance(a, dict) and a.get("advisory") in aliases)
         return got
 
+    def tool_round(r, calls: list[dict[str, Any]]) -> None:
+        """Run the reply's tool calls and append the reply and the wrapped results to the conversation."""
+        if res.text_protocol:
+            messages.append({"role": "assistant", "content": r.text or ""})
+            outs = run_tools(calls)
+            body = "\n\n".join(f"Result of {c['name'] or '?'}:\n{PR.wrap_untrusted(o, next_nonce())}" for c, o in outs)
+            messages.append({"role": "user", "tool_result": True, "content": body})
+        else:
+            messages.append(r.as_message())
+            for c, out in run_tools(calls):
+                messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
+                                 "gemini_id": c.get("gemini_id"), "content": PR.wrap_untrusted(out, next_nonce())})
+
+    def calls_of(r) -> list[dict[str, Any]]:
+        if r.tool_calls:
+            return r.tool_calls
+        return (parse_text_tool_calls(r.text, start_id=res.tool_calls) or []) if res.text_protocol else []
+
     try:
         while res.llm_calls < cfg.max_llm_calls:
             at_answer = res.llm_calls + 1 >= cfg.answer_at
@@ -233,24 +260,11 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
                 final_mode = True
                 res.answer_now_used = True
                 res.answer_now_reason = "reply_cap" if at_answer else "tool_cap"
-                messages.append({"role": "user", "content": PR.ANSWER_NOW})
+                messages.append({"role": "user", "content": ps.answer_now})
             r = call(tools_on=not final_mode)
-            calls = r.tool_calls
-            if res.text_protocol and not calls:
-                calls = parse_text_tool_calls(r.text, start_id=res.tool_calls) or []
+            calls = calls_of(r)
             if calls and not final_mode:
-                if res.text_protocol:
-                    messages.append({"role": "assistant", "content": r.text or ""})
-                    outs = run_tools(calls)
-                    body = "\n\n".join(f"Result of {c['name'] or '?'}:\n{PR.wrap_untrusted(o, next_nonce())}"
-                                        for c, o in outs)
-                    messages.append({"role": "user", "tool_result": True, "content": body})
-                else:
-                    messages.append(r.as_message())
-                    for c, out in run_tools(calls):
-                        messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
-                                         "gemini_id": c.get("gemini_id"),
-                                         "content": PR.wrap_untrusted(out, next_nonce())})
+                tool_round(r, calls)
                 continue
             # a reply without tool calls (or in final mode): it must be the JSON answer
             try:
@@ -268,7 +282,7 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
                 repair_used = True
                 final_mode = True
                 messages.append({"role": "assistant", "content": r.text or "", "raw": r.raw})
-                messages.append({"role": "user", "content": PR.REPAIR.format(problem=str(e))})
+                messages.append({"role": "user", "content": ps.repair.format(problem=str(e))})
 
         if answers is not None:
             by_key = {p.key: p for p in packets}
@@ -282,11 +296,20 @@ def run_session(group: dict[str, Any], toolbox: Toolbox, llm: Any, cfg: SessionC
                     res.chains_valid_first += 1
                 else:
                     problems[k] = (ec.problems + ec.chain_problems)[:6]
-            if problems and cfg.chain_repair and res.llm_calls < cfg.max_llm_calls:
+            room = res.llm_calls < cfg.max_llm_calls or (ps.repair_tools and
+                                                        res.llm_calls < cfg.max_llm_calls + REPAIR_EXTRA_REPLIES)
+            if problems and cfg.chain_repair and room:
                 res.chain_repair_used = True
                 messages.append({"role": "assistant", "content": last_reply.text or "", "raw": last_reply.raw})
-                messages.append({"role": "user", "content": PR.chain_repair(problems, next_nonce())})
-                r2 = call(tools_on=False)
+                messages.append({"role": "user", "content": PR.chain_repair(problems, next_nonce(), prompt_version)})
+                r2 = call(tools_on=ps.repair_tools and res.tool_calls < cfg.max_tool_calls)
+                rcalls = calls_of(r2) if ps.repair_tools else []
+                if rcalls:  # p4: one round of tools, then an answer-only reply (2 extra replies at most)
+                    before = res.tool_calls
+                    tool_round(r2, rcalls)
+                    res.chain_repair_tool_calls += res.tool_calls - before
+                    messages.append({"role": "user", "content": ps.chain_repair_final})
+                    r2 = call(tools_on=False)
                 try:
                     fixed = validate_answers(extract_json(r2.text, first_object=res.text_protocol), keys, aliases)
                 except AnswerError:

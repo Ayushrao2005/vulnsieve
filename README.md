@@ -20,7 +20,7 @@ the agent to Python, where no such tool exists.
 | 0 | Go vuln DB snapshot, data quality, Job 1 difficulty, split tool | done |
 | 1 | **Job 2 ground truth**: 35 real Go repos labelled by govulncheck (no LLM code); Job 2 split frozen 2026-12-11 | done, see [Phase 1](#phase-1-job-2-reachability-ground-truth) |
 | 2 | **Job 2 scorer + non-LLM baselines** (B0-B3, no LLM code); TEST run once per method, logged | done, see [Phase 2](#phase-2-job-2-scorer-and-non-llm-baselines) |
-| 3 | **Job 2 LLM agent**, DEV only. Done so far: Job 1 split frozen 2026-12-11 (before any LLM call), key setup + smoke test, agent built (offline tests), two 5-session DEV pilots per model (p1, p2), **full DEV run with p3** (flash-lite done; gpt-oss comparison running). No TEST run | in progress, see [Phase 3](#phase-3-job-2-llm-agent-in-progress-dev-only) |
+| 3 | **Job 2 LLM agent**, DEV only. Done so far: Job 1 split frozen 2026-12-11 (before any LLM call), key setup + smoke test, agent built (offline tests), two 5-session DEV pilots per model (p1, p2), **full DEV run with p3** (flash-lite done; gpt-oss comparison running), **p4 built** (offline tests; DEV run next). No TEST run | in progress, see [Phase 3](#phase-3-job-2-llm-agent-in-progress-dev-only) |
 
 ## Phase 0: data + evaluation design (no LLM code)
 
@@ -681,7 +681,54 @@ point (amended rule), **its F2 is higher AND its missed-called count is not high
 TEST. p3's reference values: F2 0.956, 0 missed, at t = 0.01. Chain validity is reported but does not decide.
 
 **Comparison with gpt-oss-120b on the 20-advisory subset:** the run is still in progress, limited by Groq's
-200K tokens/day. It will be added when it completes.
+200K tokens/day. It will be added when it completes. This comparison uses **p3**, also if p4 is selected for TEST.
+
+### p4 (DEV prompt version 4 of 4, the last): what changed and what to expect
+
+Built after the p3 error analysis. All 3 p3 misses went through a standard-library interface, and the type became
+that interface inside the dependency, so the packet never showed it. p4 changes:
+
+- **K block.** For each advisory, the packet now lists the interfaces that a vulnerable method's receiver type is
+  converted to anywhere in the build (repository, dependencies, standard library, also inside the vulnerable
+  package). It is one line per interface (A1-K1 ... A1-K8): the types, the first site and the number of sites. When it
+  is true, the line also says "I.M is called through in the build", where M is a vulnerable method of a listed type.
+  The order is fixed:
+  1. a vulnerable method is called through the interface;
+  2. the interface is called through at all;
+  3. more sites first.
+
+  At most 8 interfaces are shown, and the rest can be looked up with the tool. These are facts from the code
+  index, not reachability.
+- **Accountability.** A `not_called` answer must give one short reason per K entry, keyed like the items
+  (A1-K1 ...). If one is missing, the code turns the answer into `called` (cause `missing_reason`). The reason for
+  this rule: if the model can skip a fact silently, it will, and that is how the 3 misses happened.
+- The `conversions` tool takes a list of types.
+- **Chain repair may use tools.** It gets one round of tool calls, 2 extra replies, and at most 12 replies per
+  session. A verdict change during repair is still ignored by design. So chain repair can only make chains valid.
+  **It is not expected to reduce false alarms.**
+- One wording change: p1-p3 had the example "type never converted to io.Reader". In p4 it is a neutral phrase,
+  because new prompt text should not name interfaces from DEV misses.
+
+Measured before the p4 run (no LLM call; `python -m vulnsieve.agent.packet_size` -> `reports/job2_p4_packet_size.json`,
+tokens = characters / 4, 54 DEV sessions):
+
+| | p3 | p4 |
+|---|---|---|
+| packet tokens, median | 1,048 | 1,204 |
+| packet tokens, max | 9,533 | 10,548 |
+| increase per session, median (max) | | +156 (+1,907) tokens, +14.9% (+85.7%) |
+| system prompt tokens | 1,026 | 1,245 |
+
+36 of 54 sessions get a K block, and 13 have more than 8 interfaces for some advisory. The larger answer format
+(K reasons) was checked only with fake-LLM tests: such answers parse, and a missing or blank K reason gives `called`.
+The real invalid-JSON rate will only be known after the run.
+
+Offline check, not a result: on the 3 p3 misses, the K block lists the interface each miss went through
+(net/http.RoundTripper as K2, error as K1, io.ReadCloser as K3; field `p3_misses_k_block` of the same JSON). This check looks at DEV misses, so p4 is tuned on
+DEV. The ordering rule itself is general (it does not name any package).
+
+p4 runs on gemini-3.5-flash-lite only (run_id `dev-p4-gemini-3.5-flash-lite`, logged as version 4). Then the
+pre-registered rule above decides between p3 and p4.
 
 ### Phase 3 limitations (so far)
 
@@ -691,6 +738,11 @@ TEST. p3's reference values: F2 0.956, 0 missed, at t = 0.01. Chain validity is 
 - The evidence-chain check uses our own index, which is more permissive than govulncheck's call graph.
 - The Groq comparison only covers small-packet pairs (see above).
 - Free-tier limits are as shown on the providers' pages on 2026-12-11 (`src/vulnsieve/agent/limits.py`).
+- Conversions to the empty interface (`any`, `interface{}`) are not indexed, so neither the K block nor the
+  `conversions` tool can show them.
+- The K block shows at most 8 interfaces per advisory. The "called through" note uses an exact match of
+  interface and method name, so it misses a value that moves from one interface to another (io.ReadCloser ->
+  io.Reader). Only the positive fact is stated, never "not called through".
 
 ## How to run
 
@@ -722,6 +774,8 @@ python -m vulnsieve.llm.smoke   # one tiny call per provider; prints provider, r
 python -m vulnsieve.agent.index --split dev                       # code indexes for the DEV repos (no LLM)
 python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups pilot2 --dry-run   # sessions + packet sizes, no LLM
 python -m vulnsieve.agent.run --model gemini-3.5-flash-lite --groups pilot2 --run-id <id>  # DEV only; resumes
+#   add --prompt-version p3 to resume a p3 run (default p4); the runner refuses a resume with a different prompt
+python -m vulnsieve.agent.packet_size                              # p3 vs p4 packet sizes on DEV, no LLM
 python -m vulnsieve.agent.evaluate <run_id> [--log --dev-prompt-version-index N]          # measured summary
 
 # Phase 2 (no network: uses the Phase 1 clones + Go module cache; about 10 min in total)
@@ -745,7 +799,7 @@ The zip is treated as untrusted. Members are read in memory and only `ID/GO-*.js
 ```
 src/vulnsieve/        http.py download.py parse.py difficulty.py split.py report.py alias_dates.py (Phase 3)
 src/vulnsieve/llm/    smoke.py (Phase 3: key check)
-src/vulnsieve/agent/  index.py tasks.py tools.py llm.py limits.py packet.py prompt.py verify.py agent.py run.py evaluate.py (Phase 3)
+src/vulnsieve/agent/  index.py tasks.py tools.py llm.py limits.py packet.py prompt.py verify.py agent.py run.py evaluate.py report.py packet_size.py (Phase 3)
 tools/reachindex/    the Go code indexer for the agent (go/ssa; local facts only)
 src/vulnsieve/job2/   env.py vulndb_local.py selection.py scan.py labels.py run.py report.py split.py spotcheck.py
                       tasks.py score.py gotext.py baselines.py baselines_report.py   (Phase 2)

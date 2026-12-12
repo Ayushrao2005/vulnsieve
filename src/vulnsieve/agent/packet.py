@@ -17,6 +17,17 @@ Each item gets an ID (A1-S1, A1-I2, ... where A1 = first advisory of the session
 (2026-12-11): a `not_called` verdict must give a reason for EVERY item of that advisory; code checks it.
 If an advisory has more than MAX_ITEMS items, the packet is truncated and `not_called` is impossible for
 it (fail-safe -> called), because the agent could not account for what it was not shown.
+
+p4 adds a K block per advisory: every interface a vulnerable method's receiver type is converted to ANYWHERE in the
+build (repository, dependencies, standard library; the C items above only cover conversions outside the vulnerable
+package), one entry per interface (the vulnerable types converted to it, first site, number of sites). Order: a
+vulnerable method of a listed type is called through that interface somewhere (index icall, same interface and
+method name), then the interface is called through at all, then by number of sites. Only the positive fact is
+stated: a value can move from one interface to another (io.ReadCloser -> io.Reader), which an exact match misses.
+At most MAX_CONV_SHOWN are shown (A1-K1 ...); a `not_called` needs a reason for each shown K entry (decided 2026-12-12: "if the model can skip a fact silently, it
+will"). Local facts only (index conv + icall tables), no reachability. Conversions to the empty interface are not
+indexed. Measured on DEV before this was added: 2,555 conversion sites in 718 (type, interface) groups; as items they
+would push 12 advisories over MAX_ITEMS.
 """
 
 from __future__ import annotations
@@ -28,6 +39,33 @@ from vulnsieve.agent.index import CodeIndex
 
 MAX_ITEMS = 60  # DEV max is 49 after grouping interface items (measured from packet sizes only)
 MAX_SITES_SHOWN = 3
+MAX_CONV_SHOWN = 8
+MAX_CONV_TYPES_SHOWN = 3  # type names per K line
+
+
+@dataclass
+class Conv:
+    id: str  # A1-K1
+    iface: str
+    types: list[str]  # vulnerable receiver types converted to `iface`, as recorded (*T or T)
+    site: str  # first site, path:line, in function `where`
+    where: str
+    n_sites: int
+    called_through: bool  # some interface call on `iface` exists in the build
+    via: tuple[str, ...] = ()  # vulnerable methods (of a listed type) called through `iface` somewhere in the build
+
+    def line(self) -> str:
+        shown = ", ".join(self.types[:MAX_CONV_TYPES_SHOWN])
+        if len(self.types) > MAX_CONV_TYPES_SHOWN:
+            shown += f" +{len(self.types) - MAX_CONV_TYPES_SHOWN} more"
+        what = f"{shown} becomes" if len(self.types) == 1 else f"{len(self.types)} vulnerable types ({shown}) become"
+        more = f" ({self.n_sites} sites)" if self.n_sites > 1 else ""
+        if self.via:
+            ct = (f"; {', '.join(self.iface + '.' + m for m in self.via)} is called through in the build "
+                  "(a vulnerable method of a listed type)")
+        else:
+            ct = "; that interface is called through in the build" if self.called_through else ""
+        return f"{self.id} {what} {self.iface}, first in {self.where} at {self.site}{more}{ct}"
 
 
 @dataclass
@@ -65,6 +103,8 @@ class AdvisoryPacket:
     missing: list[str]  # listed symbols not found in this build
     items: list[Item] = field(default_factory=list)
     n_items_total: int = 0
+    convs: list[Conv] = field(default_factory=list)  # p4 K block
+    n_conv_total: int = 0
 
     @property
     def truncated(self) -> bool:
@@ -74,12 +114,49 @@ class AdvisoryPacket:
     def item_ids(self) -> list[str]:
         return [i.id for i in self.items]
 
+    @property
+    def conv_ids(self) -> list[str]:
+        return [c.id for c in self.convs]
+
 
 def _sym(pkg: str, name: str) -> str:
     return f"{pkg}.{name}"
 
 
-def build_advisory_packet(ix: CodeIndex, key: str, task: dict[str, Any], dispatch) -> AdvisoryPacket:
+def conv_block(ix: CodeIndex, key: str, task: dict[str, Any]) -> tuple[list[Conv], int]:
+    """K block: per interface, the conversions of vulnerable receiver types to it, anywhere in the build."""
+    methods: dict[str, set[str]] = {}  # receiver type (full path, no *) -> vulnerable method names
+    for v in task["vulnerable"]:
+        for name in v["symbols"]:
+            if "." in name and "$" not in name:
+                recv, m = name.rsplit(".", 1)
+                methods.setdefault(f"{v['package']}.{recv}", set()).add(m)
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for t in methods:
+        for r in ix.conversions(t):
+            groups.setdefault(r["iface"], []).append(r)
+    info = {}
+    for iface, rows in groups.items():
+        ms = sorted(set().union(*(methods.get(r["type"].lstrip("*"), set()) for r in rows)))
+        via = tuple(sorted({x["method"] for x in ix.q(
+            f"SELECT DISTINCT method FROM icall WHERE iface=? AND method IN ({','.join('?' * len(ms))})",
+            (iface, *ms))})) if ms else ()
+        called = bool(via) or bool(ix.q("SELECT 1 FROM icall WHERE iface=? LIMIT 1", (iface,)))
+        info[iface] = (via, called)
+    # a vulnerable method called through the interface first, then any call through it, then by number of sites
+    keys = sorted(groups, key=lambda k: (not info[k][0], not info[k][1], -len(groups[k]), k))
+    out = []
+    for n, k in enumerate(keys[:MAX_CONV_SHOWN], 1):
+        rows = sorted(groups[k], key=lambda r: (r["path"], r["line"]))
+        types = sorted({r["type"] for r in rows}, key=lambda t: (-sum(r["type"] == t for r in rows), t))
+        out.append(Conv(id=f"{key}-K{n}", iface=k, types=types, site=f"{rows[0]['path']}:{rows[0]['line']}",
+                        where=_sym(rows[0]["pkg"], rows[0]["name"]), n_sites=len(rows),
+                        called_through=info[k][1], via=info[k][0]))
+    return out, len(keys)
+
+
+def build_advisory_packet(ix: CodeIndex, key: str, task: dict[str, Any], dispatch, with_conv: bool = False
+                          ) -> AdvisoryPacket:
     """`dispatch(fn_row)` -> interface-call rows that may dispatch to a method (Toolbox.dispatching_iface_calls)."""
     symbols, missing = [], []
     groups: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -139,12 +216,13 @@ def build_advisory_packet(ix: CodeIndex, key: str, task: dict[str, Any], dispatc
             it.n_sites, it.n_callers = len(g["sites"]), len(callers)
             it.examples = [f"{c}{' [ENTRY POINT]' if e else ''} at {s}" for c, (e, s) in callers[:MAX_SITES_SHOWN]]
         items.append(it)
+    convs, n_conv = conv_block(ix, key, task) if with_conv else ([], 0)
     return AdvisoryPacket(key=key, advisory_id=task["advisory_id"], module=task["module"], symbols=symbols,
-                          missing=missing, items=items, n_items_total=len(keys))
+                          missing=missing, items=items, n_items_total=len(keys), convs=convs, n_conv_total=n_conv)
 
 
-def build_packet(ix: CodeIndex, group: dict[str, Any], dispatch) -> list[AdvisoryPacket]:
-    return [build_advisory_packet(ix, f"A{i}", t, dispatch) for i, t in enumerate(group["tasks"], 1)]
+def build_packet(ix: CodeIndex, group: dict[str, Any], dispatch, with_conv: bool = False) -> list[AdvisoryPacket]:
+    return [build_advisory_packet(ix, f"A{i}", t, dispatch, with_conv) for i, t in enumerate(group["tasks"], 1)]
 
 
 def render_packet(packets: list[AdvisoryPacket]) -> str:
@@ -172,4 +250,16 @@ def render_packet(packets: list[AdvisoryPacket]) -> str:
                     out.append(" " + i.line())
             if p.truncated:
                 out.append(" (truncated: not_called cannot be accepted for this advisory)")
+        if p.convs:
+            out.append(f"interface conversions of vulnerable types anywhere in the build (K, {len(p.convs)}"
+                       + (f" of {p.n_conv_total} interfaces" if p.n_conv_total > len(p.convs) else "") + "):")
+            for c in p.convs:
+                body = c.line().split(" ", 1)[1]
+                if body in first_id:
+                    out.append(f" {c.id} = same as {first_id[body]}")
+                else:
+                    first_id[body] = c.id
+                    out.append(" " + c.line())
+            if p.n_conv_total > len(p.convs):
+                out.append(f" (+{p.n_conv_total - len(p.convs)} more interfaces not shown; use the conversions tool)")
     return "\n".join(out)
