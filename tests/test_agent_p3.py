@@ -168,3 +168,19 @@ def test_groq_body_sets_reasoning_effort_for_gpt_oss_only():
     q = L.GroqClient("qwen/qwen3.8-27b", "k").request_body([{"role": "user", "content": "x"}], [], 10)
     assert "reasoning_effort" not in q
     assert "reasoning_effort" not in json.dumps(L.GeminiClient("m", "k").request_body([{"role": "user", "content": "x"}], [], 10))
+
+
+# --------------------------------------------------------------------------- budget file shared by parallel runs
+
+def test_budget_updates_from_two_processes_are_not_lost(tmp_path):
+    import subprocess, sys
+    code = ("import sys; from pathlib import Path; from vulnsieve.agent.llm import DailyBudget\n"
+            "b = DailyBudget(Path(sys.argv[1]), sys.argv[2], 'm', {})\n"
+            "for _ in range(200): b.add(1, 10)\n")
+    path = tmp_path / "budget.json"
+    ps = [subprocess.Popen([sys.executable, "-c", code, str(path), prov]) for prov in ("gemini", "groq", "gemini")]
+    assert all(p.wait(timeout=120) == 0 for p in ps)
+    d = json.loads(path.read_text())
+    gem = next(iter(d["gemini/m"].values()))
+    assert gem == {"requests": 400, "tokens": 4000} and next(iter(d["groq/m"].values()))["requests"] == 200
+    assert not path.with_suffix(".lock").exists()

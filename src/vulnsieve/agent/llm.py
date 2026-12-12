@@ -379,6 +379,37 @@ def day_key(now: float | None = None) -> str:
     return t.date().isoformat()
 
 
+class file_lock:
+    """Cross-process lock: create `path` exclusively; wait while another process holds it (a lock older than
+    STALE_S is treated as left over from a killed process and removed)."""
+    STALE_S = 30.0
+
+    def __init__(self, path: Path, timeout_s: float = 60.0):
+        self.path, self.timeout_s = Path(path), timeout_s
+
+    def __enter__(self):
+        t0 = time.monotonic()
+        while True:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.close(fd)
+                return self
+            except (FileExistsError, PermissionError):  # Windows: PermissionError while the old lock is being deleted
+                try:
+                    if time.time() - self.path.stat().st_mtime > self.STALE_S:
+                        self.path.unlink(missing_ok=True)
+                        continue
+                except (FileNotFoundError, PermissionError):
+                    pass
+                if time.monotonic() - t0 > self.timeout_s:
+                    raise LLMError("budget file lock timeout")
+                time.sleep(0.05)
+
+    def __exit__(self, *exc):
+        self.path.unlink(missing_ok=True)
+        return False
+
+
 @dataclass
 class DailyBudget:
     """Persisted per-day usage of one provider/model; refuses calls past STOP_FRACTION of a daily limit."""
@@ -392,8 +423,14 @@ class DailyBudget:
     def _load(self) -> dict[str, Any]:
         return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
 
+    def _load_locked(self) -> dict[str, Any]:
+        if not self.path.parent.exists():
+            return {}
+        with file_lock(self.path.with_suffix(".lock")):
+            return self._load()
+
     def usage(self) -> dict[str, int]:
-        return self._load().get(f"{self.provider}/{self.model}", {}).get(day_key(self.clock()),
+        return self._load_locked().get(f"{self.provider}/{self.model}", {}).get(day_key(self.clock()),
                                                                          {"requests": 0, "tokens": 0})
 
     def check(self, est_tokens: int = 0) -> None:
@@ -405,15 +442,17 @@ class DailyBudget:
             raise BudgetStop(f"daily token budget reached ({u['tokens']}/{tpd}, stop at {self.stop_fraction:.0%})")
 
     def add(self, requests_: int, tokens: int) -> None:
-        d = self._load()
-        m = d.setdefault(f"{self.provider}/{self.model}", {})
-        u = m.setdefault(day_key(self.clock()), {"requests": 0, "tokens": 0})
-        u["requests"] += requests_
-        u["tokens"] += tokens
+        """Read-modify-write under a lock file, so two runs (e.g. Gemini and Groq in parallel) never lose counts."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d, indent=1, sort_keys=True), encoding="utf-8")
-        os.replace(tmp, self.path)
+        with file_lock(self.path.with_suffix(".lock")):
+            d = self._load()
+            m = d.setdefault(f"{self.provider}/{self.model}", {})
+            u = m.setdefault(day_key(self.clock()), {"requests": 0, "tokens": 0})
+            u["requests"] += requests_
+            u["tokens"] += tokens
+            tmp = self.path.with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(d, indent=1, sort_keys=True), encoding="utf-8")
+            os.replace(tmp, self.path)
 
 
 @dataclass
